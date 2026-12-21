@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dashboard Daily Progress Instalasi Jaringan — RU II Dumai</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ptm-blue: #0b3d7a;
+      --ptm-light: #006cb8;
+      --ptm-bg: #f4f7fb;
+    }
+    body {
+      background: var(--ptm-bg);
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scroll-touch {
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .header-grad {
+      background: linear-gradient(135deg, #0b3d7a 0%, #006cb8 100%);
+    }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0b3d7a;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- HEADER -->
+  <header class="header-grad text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-sm shrink-0">
+            RU2
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold truncate leading-tight">Daily Progress — RU II Dumai</h1>
+            <p class="text-[11px] sm:text-xs text-blue-100 truncate" id="subtitleInfo">11 Nov – 17 Des 2026 (34 Hari Kerja)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="connBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
+            ● Data Cadangan
+          </span>
+          <button id="btnRefresh" type="button" title="Sinkronkan Data Live" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold flex items-center gap-1 border border-white/20">
+            <span id="refreshIcon">↻</span><span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button id="btnOpenSettings" type="button" class="px-2.5 py-1.5 rounded-lg bg-white text-[#0b3d7a] hover:bg-blue-50 text-xs font-bold shadow-sm">
+            Atur Live URL
+          </button>
+        </div>
+      </div>
+
+      <!-- NAV TABS -->
+      <nav class="flex gap-1.5 mt-3 pb-1 overflow-x-auto scroll-touch">
+        <button type="button" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-tab="overview">Ringkasan Harian</button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm text-blue-100 hover:bg-white/10 whitespace-nowrap" data-tab="filter">Filter Item & Lokasi</button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm text-blue-100 hover:bg-white/10 whitespace-nowrap" data-tab="boq">Progres BoQ (<span id="boqTabCount">78</span> Item)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 mt-4 space-y-4">
+
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <p class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Total Log Aktivitas</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-[#0b3d7a] mt-1" id="kpiTotalLog">523</p>
+        <p class="text-[11px] text-slate-500 mt-1" id="kpiSubLog">279 Jasa | 244 Barang</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <p class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Lokasi Terpasang</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-[#006cb8] mt-1" id="kpiLokasi">70</p>
+        <p class="text-[11px] text-slate-500 mt-1">Lokasi unik tercatat</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <p class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Item Aktif / BoQ</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1"><span id="kpiItemAktif">48</span> <span class="text-base font-semibold text-slate-400">/ <span id="kpiItemTotal">78</span></span></p>
+        <p class="text-[11px] text-slate-500 mt-1">Kode item terlapor</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <p class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Progres Total BoQ (Excel)</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1" id="kpiBoqPct">20,2%</p>
+        <p class="text-[11px] text-slate-500 mt-1" id="kpiBoqSub">Jasa 20,6% | Barang 19,6%</p>
+      </div>
+    </section>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">Tren Aktivitas Harian (Barang vs Jasa)</h2>
+              <p class="text-xs text-slate-500" id="trendSubtitle">34 hari kerja aktif</p>
+            </div>
+          </div>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="chartDaily"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800">Distribusi Status BoQ</h2>
+          <p class="text-xs text-slate-500 mb-2" id="boqStatusSubtitle">Total 78 item pekerjaan</p>
+          <div class="relative h-56 sm:h-60">
+            <canvas id="chartBoqStatus"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <h2 class="text-sm sm:text-base font-bold text-slate-800 mb-1">Top 12 Lokasi Teraktif</h2>
+        <p class="text-xs text-slate-500 mb-3">Berdasarkan jumlah log aktivitas di Daily Report</p>
+        <div class="overflow-x-auto scroll-touch">
+          <table class="w-full text-left text-xs sm:text-sm min-w-[480px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2 pr-3">Lokasi / Gedung</th>
+                <th class="py-2 px-2 text-right">Total Entri</th>
+                <th class="py-2 px-2 text-right">Item Unik</th>
+                <th class="py-2 pl-2 text-right">Update Terakhir</th>
+              </tr>
+            </thead>
+            <tbody id="tblTopLoc" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FILTER ITEM & LOKASI -->
+    <section id="tab-filter" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">Filter Item & Lokasi</h2>
+            <p class="text-xs text-slate-500">Pilih melalui picker ramah Android (Gedung Warehouse & Pos Warehouse terpisah)</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnResetFilter" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Reset</button>
+            <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-lg bg-[#0b3d7a] text-white text-xs font-semibold hover:bg-[#093265]">↓ Ekspor CSV</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button type="button" id="pickKodeBtn" class="text-left border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50/70 hover:bg-blue-50/50 transition">
+            <span class="block text-[11px] font-semibold text-slate-500">Filter Kode Item</span>
+            <span class="flex items-center justify-between mt-0.5">
+              <span id="pickKodeLabel" class="font-bold text-sm text-[#0b3d7a] truncate">J1.6</span>
+              <span class="text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+
+          <button type="button" id="pickLocBtn" class="text-left border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50/70 hover:bg-blue-50/50 transition">
+            <span class="block text-[11px] font-semibold text-slate-500">Filter Lokasi</span>
+            <span class="flex items-center justify-between mt-0.5">
+              <span id="pickLocLabel" class="font-bold text-sm text-slate-800 truncate">SEMUA</span>
+              <span class="text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+
+          <button type="button" id="pickKatBtn" class="text-left border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50/70 hover:bg-blue-50/50 transition">
+            <span class="block text-[11px] font-semibold text-slate-500">Filter Kategori</span>
+            <span class="flex items-center justify-between mt-0.5">
+              <span id="pickKatLabel" class="font-bold text-sm text-slate-800 truncate">SEMUA</span>
+              <span class="text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL DASHBOARD KHUSUS PER ITEM -->
+      <div id="itemDashboardPanel" class="bg-white rounded-2xl p-4 shadow-sm border border-blue-200/80 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <span id="itemDashBadge" class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-[#0b3d7a] mb-1">J1.6 • Jasa</span>
+            <h3 id="itemDashTitle" class="text-base font-bold text-slate-900">Penarikan Kabel Jaringan FO</h3>
+            <p id="itemDashBoqText" class="text-xs text-slate-500 mt-0.5">Target BoQ: 9.350 mtr | Realisasi: 2.880 mtr | Sisa: 6.470 mtr</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] font-semibold text-slate-500">Progres Item</p>
+            <p id="itemDashPct" class="text-2xl font-extrabold text-emerald-600">30,8%</p>
+          </div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div id="itemDashBar" class="h-full bg-gradient-to-r from-[#0b3d7a] to-[#006cb8] rounded-full transition-all duration-300" style="width: 30.8%"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl bg-blue-50/70 p-3 border border-blue-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total QTY Terpakai</p>
+            <p class="text-lg font-extrabold text-[#0b3d7a] mt-0.5" id="fltTotalQty">2.880</p>
+            <p class="text-[10px] text-slate-500" id="fltSatuan">mtr</p>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 p-3 border border-emerald-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Kelompok / Lokasi</p>
+            <p class="text-lg font-extrabold text-emerald-700 mt-0.5" id="fltTotalGroups">11</p>
+            <p class="text-[10px] text-slate-500">baris terkelompok</p>
+          </div>
+          <div class="rounded-xl bg-amber-50/70 p-3 border border-amber-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Log Aktivitas</p>
+            <p class="text-lg font-extrabold text-amber-700 mt-0.5" id="fltTotalEntri">22</p>
+            <p class="text-[10px] text-slate-500">entri harian</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Update Terakhir</p>
+            <p class="text-sm font-extrabold text-slate-800 mt-1" id="fltLastDate">15 Des 2026</p>
+            <p class="text-[10px] text-slate-500">tanggal terbaru</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border border-slate-100 rounded-xl p-3">
+            <h4 class="text-xs font-bold text-slate-700 mb-2" id="chartItemLocTitle">Distribusi QTY per Lokasi</h4>
+            <div class="relative h-56"><canvas id="chartItemLoc"></canvas></div>
+          </div>
+          <div class="border border-slate-100 rounded-xl p-3">
+            <h4 class="text-xs font-bold text-slate-700 mb-2" id="chartItemDateTitle">Volume per Tanggal Update Terakhir</h4>
+            <div class="relative h-56"><canvas id="chartItemDate"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL HASIL FILTER -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <h3 class="text-sm font-bold text-slate-800 mb-2">Rekap Terkelompok per Item & Lokasi</h3>
+        <div class="overflow-x-auto scroll-touch">
+          <table class="w-full text-left text-xs sm:text-sm min-w-[680px]">
+            <thead>
+              <tr class="bg-[#0b3d7a] text-white text-[11px] uppercase">
+                <th class="py-2.5 px-2.5 rounded-tl-lg">Kode</th>
+                <th class="py-2.5 px-2">Kategori</th>
+                <th class="py-2.5 px-2">Uraian Barang / Jasa</th>
+                <th class="py-2.5 px-2">Lokasi / Gedung</th>
+                <th class="py-2.5 px-2 text-right">Total QTY</th>
+                <th class="py-2.5 px-2">Satuan</th>
+                <th class="py-2.5 px-2 text-right">Entri</th>
+                <th class="py-2.5 px-2.5 text-right rounded-tr-lg">Update</th>
+              </tr>
+            </thead>
+            <tbody id="tblFiltered" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROGRES BOQ -->
+    <section id="tab-boq" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">Progres BoQ Lengkap</h2>
+            <p class="text-xs text-slate-500">Perbandingan Target vs Realisasi per item</p>
+          </div>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <input id="boqSearch" type="text" placeholder="Cari kode atau uraian..." class="flex-1 sm:w-56 border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="boqKatBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap">Semua</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto scroll-touch">
+          <table class="w-full text-left text-xs sm:text-sm min-w-[680px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2 px-2">Kode</th>
+                <th class="py-2 px-2">Kategori</th>
+                <th class="py-2 px-2">Uraian</th>
+                <th class="py-2 px-2 text-right">Target</th>
+                <th class="py-2 px-2 text-right">Realisasi</th>
+                <th class="py-2 px-2 text-right">Sisa</th>
+                <th class="py-2 px-2 w-36">Progres</th>
+              </tr>
+            </thead>
+            <tbody id="tblBoq" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CUSTOM BOTTOM-SHEET PICKER MODAL (Android WebView Friendly) -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="pickerTitle" class="font-bold text-sm text-slate-900">Pilih Opsi</h3>
+        <button id="pickerClose" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-3 border-b border-slate-100">
+        <input id="pickerSearch" type="text" placeholder="Ketik untuk mencari..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div id="pickerList" class="overflow-y-auto scroll-touch divide-y divide-slate-100 flex-1 max-h-[55vh]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ATUR LIVE URL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Pengaturan Live Sync</h3>
+        <button id="btnCloseSettings" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Tempelkan URL Web App Google Apps Script (berakhiran <strong>/exec</strong>) agar dashboard otomatis menarik data terbaru dari Google Sheets.
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">URL Apps Script Web App (/exec)</label>
+        <input id="inputLiveUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <input id="chkAutoRefresh" type="checkbox" class="rounded border-slate-300" />
+        <span>Auto-refresh setiap 60 detik</span>
+      </label>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="btnClearLiveUrl" type="button" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">Pakai Cadangan</button>
+        <button id="btnSaveLiveUrl" type="button" class="px-4 py-2 rounded-lg bg-[#0b3d7a] text-white text-xs font-bold">Simpan & Sinkronkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    // Data Cadangan (Fallback) — sinkron otomatis jika URL /exec terhubung
+    const FALLBACK_DATA = {"daily": [["2026-11-11", 7, 4], ["2026-11-14", 2, 2], ["2026-11-16", 2, 2], ["2026-11-17", 3, 3], ["2026-11-18", 12, 9], ["2026-11-19", 3, 3], ["2026-11-20", 5, 5], ["2026-11-21", 5, 2], ["2026-11-22", 2, 2], ["2026-11-23", 10, 26], ["2026-11-24", 6, 7], ["2026-11-25", 6, 7], ["2026-11-26", 8, 10], ["2026-11-27", 7, 10], ["2026-11-28", 6, 2], ["2026-11-29", 1, 0], ["2026-11-30", 14, 13], ["2026-12-01", 8, 12], ["2026-12-02", 9, 14], ["2026-12-03", 3, 7], ["2026-12-04", 12, 11], ["2026-12-05", 11, 14], ["2026-12-06", 19, 17], ["2026-12-07", 9, 11], ["2026-12-08", 9, 8], ["2026-12-09", 9, 16], ["2026-12-10", 8, 8], ["2026-12-11", 7, 9], ["2026-12-12", 20, 16], ["2026-12-13", 6, 7], ["2026-12-14", 2, 2], ["2026-12-15", 7, 12], ["2026-12-16", 3, 5], ["2026-12-17", 3, 3]], "topLoc": [["Gd. Main Office", 51, 11, "2026-12-15"], ["Gedung Warehouse", 40, 10, "2026-12-11"], ["Dc Core Gd Komputer", 37, 26, "2026-12-17"], ["Gedung R New Dc", 30, 12, "2026-12-03"], ["Marine", 28, 21, "2026-11-26"], ["Pos Gate 2", 23, 9, "2026-12-04"], ["Gedung Komunikasi", 20, 13, "2026-12-04"], ["Procurement", 16, 16, "2026-12-08"], ["Jardat", 13, 13, "2026-11-20"], ["Medical", 11, 11, "2026-12-08"], ["Qm/Rapat", 10, 10, "2026-12-08"], ["Itda", 10, 10, "2026-12-17"]], "grp": [["A1", "Barang", "Server Farm Switch Tipe 1 (48 ports GE + 4 SFP+ 10G)", "Dc Core Gd Komputer", 1.0, "unit", 1, "2026-12-12"], ["A10", "Barang", "Wireless LAN Controller", "Dc Core Gd Komputer", 2.0, "unit", 1, "2026-11-30"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Gd. Main Office", 12.0, "unit", 1, "2026-12-12"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Keuangan Lt2", 5.0, "unit", 1, "2026-12-09"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Dc Core Gd Komputer", 3.0, "unit", 2, "2026-12-17"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Checkpoint", 1.0, "unit", 1, "2026-12-17"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Gd Kuning It", 1.0, "unit", 1, "2026-12-07"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Itda", 1.0, "unit", 1, "2026-12-17"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Medical", 1.0, "unit", 1, "2026-12-08"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Procurement", 1.0, "unit", 1, "2026-12-08"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Ptgc", 1.0, "unit", 1, "2026-12-10"], ["A11", "Barang", "Indoor Access Point Tipe 1", "Qm/Rapat", 1.0, "unit", 1, "2026-12-08"], ["A12", "Barang", "Indoor Access Point Tipe 2", "Gd. Main Office", 5.0, "unit", 2, "2026-12-13"], ["A12", "Barang", "Indoor Access Point Tipe 2", "Dc Core Gd Komputer", 1.0, "unit", 1, "2026-12-13"], ["A12", "Barang", "Indoor Access Point Tipe 2", "Procurement", 1.0, "unit", 1, "2026-12-08"], ["A4", "Barang", "Access Switch L2 Stack", "Gd Kuning It", 2.0, "unit", 1, "2026-11-19"], ["A4", "Barang", "Access Switch L2 Stack", "R.Mps", 2.0, "unit", 1, "2026-12-12"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "Dc Core Gd Komputer", 1.0, "unit", 1, "2026-12-12"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "Eng&Dev", 1.0, "unit", 1, "2026-12-05"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "Procurement", 1.0, "unit", 1, "2026-11-28"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "R. Atm", 1.0, "unit", 1, "2026-12-05"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "R. Main Prod", 1.0, "unit", 1, "2026-12-06"], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "R.Eiie", 1.0, "unit", 1, "2026-12-12"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Dc Core Gd Komputer", 2.0, "unit", 1, "2026-12-12"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Keuangan Lt2", 2.0, "unit", 1, "2026-11-28"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Itda", 1.0, "unit", 1, "2026-11-30"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Marine", 1.0, "unit", 1, "2026-11-22"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Medical", 1.0, "unit", 1, "2026-11-19"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Hc", 1.0, "unit", 1, "2026-12-06"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Opi", 1.0, "unit", 1, "2026-12-06"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Poliklinik", 1.0, "unit", 1, "2026-12-05"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Rel", 1.0, "unit", 1, "2026-12-05"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Rpo", 1.0, "unit", 1, "2026-12-05"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R. Ta", 1.0, "unit", 1, "2026-12-06"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R.Mps", 1.0, "unit", 1, "2026-12-12"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R.Ojt", 1.0, "unit", 1, "2026-12-12"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "R.Projeng", 1.0, "unit", 1, "2026-12-12"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Ruang Pc Support (Cctv)", 1.0, "unit", 1, "2026-12-10"], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "Workshop", 1.0, "unit", 1, "2026-12-11"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Bengkel Las", 1.0, "unit", 1, "2026-12-10"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Checkpoint", 1.0, "unit", 1, "2026-11-26"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Demo Room Baru Lt2", 1.0, "unit", 1, "2026-11-26"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Demo Room Lama", 1.0, "unit", 1, "2026-12-07"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Eng&Dev", 1.0, "unit", 1, "2026-12-05"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gd. Geg", 1.0, "unit", 1, "2026-12-08"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gd.Pltd", 1.0, "unit", 1, "2026-12-15"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gen. Main", 1.0, "unit", 1, "2026-11-23"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gudang 2", 1.0, "unit", 1, "2026-12-07"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gudang 3", 1.0, "unit", 1, "2026-12-04"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Gudang 4", 1.0, "unit", 1, "2026-12-04"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Ig Room", 1.0, "unit", 1, "2026-12-06"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Jardat", 1.0, "unit", 1, "2026-11-20"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Ma2_Toping", 1.0, "unit", 1, "2026-12-16"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Penlog", 1.0, "unit", 1, "2026-12-07"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "Qm/Rapat", 1.0, "unit", 1, "2026-11-19"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "R. Lobby/Aims", 1.0, "unit", 1, "2026-12-05"], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "R. Temporer", 1.0, "unit", 1, "2026-12-06"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Camp.Limbah", 1.0, "unit", 1, "2026-12-09"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Demo Room Baru Lt1", 1.0, "unit", 1, "2026-11-26"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Ma3_Mekanik", 1.0, "unit", 1, "2026-12-15"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Ma4_Tower", 1.0, "unit", 1, "2026-12-10"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Pool Angkutan", 1.0, "unit", 1, "2026-11-23"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Ptgc", 1.0, "unit", 1, "2026-11-24"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "R. Pantry Solar", 1.0, "unit", 1, "2026-12-06"], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "Sasana Suka", 1.0, "unit", 1, "2026-11-27"], ["J1.1", "Jasa", "Galian beton", "Gedung Warehouse", 13.5, "mtr kubik", 4, "2026-12-09"], ["J1.1", "Jasa", "Galian beton", "Gd. Main Office", 8.91, "mtr kubik", 6, "2026-12-15"], ["J1.1", "Jasa", "Galian beton", "Dc Core Gd Komputer", 3.6, "mtr kubik", 2, "2026-11-26"], ["J1.1", "Jasa", "Galian beton", "Lab Inspeksi", 2.7, "mtr kubik", 1, "2026-12-16"], ["J1.1", "Jasa", "Galian beton", "Pos Gate 2", 1.8, "mtr kubik", 2, "2026-12-04"], ["J1.1", "Jasa", "Galian beton", "Gedung Komunikasi", 1.26, "mtr kubik", 1, "2026-11-23"], ["J1.1", "Jasa", "Galian beton", "Pos Warehouse", 0.54, "mtr kubik", 1, "2026-12-11"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Marine", 10.0, "btg", 2, "2026-11-21"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Gedung Warehouse", 6.0, "btg", 1, "2026-12-09"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Ruang Pc Support (Cctv)", 2.0, "btg", 1, "2026-11-27"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Checkpoint", 1.0, "btg", 1, "2026-11-26"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Dc Core Gd Komputer", 1.0, "btg", 1, "2026-11-24"], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "Gedung R New Dc", 1.0, "btg", 1, "2026-11-25"], ["J1.11", "Jasa", "Pemasangan Patok Penanda FO", "Marine", 11.0, "pcs", 1, "2026-11-26"], ["J1.11", "Jasa", "Pemasangan Patok Penanda FO", "Dc Core Gd Komputer", 8.0, "pcs", 1, "2026-11-26"], ["J1.11", "Jasa", "Pemasangan Patok Penanda FO", "Gedung R New Dc", 5.0, "pcs", 1, "2026-12-02"], ["J1.3", "Jasa", "Galian tanah biasa", "Gedung Warehouse", 101.88, "mtr kubik", 6, "2026-12-10"], ["J1.3", "Jasa", "Galian tanah biasa", "Gd. Main Office", 85.62, "mtr kubik", 9, "2026-12-15"], ["J1.3", "Jasa", "Galian tanah biasa", "Marine", 72.0, "mtr kubik", 1, "2026-11-18"], ["J1.3", "Jasa", "Galian tanah biasa", "Pos Gate 2", 54.0, "mtr kubik", 4, "2026-12-04"], ["J1.3", "Jasa", "Galian tanah biasa", "Lab Inspeksi", 32.4, "mtr kubik", 2, "2026-12-16"], ["J1.3", "Jasa", "Galian tanah biasa", "Dc Core Gd Komputer", 19.8, "mtr kubik", 2, "2026-11-25"], ["J1.3", "Jasa", "Galian tanah biasa", "Gedung Komunikasi", 13.14, "mtr kubik", 2, "2026-11-26"], ["J1.3", "Jasa", "Galian tanah biasa", "Pos Warehouse", 7.2, "mtr kubik", 1, "2026-12-11"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Jardat", 600.0, "mtr", 1, "2026-11-11"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Gedung Komunikasi", 250.0, "mtr", 1, "2026-12-02"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Keuangan Lt2", 175.0, "mtr", 1, "2026-12-09"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Ruang Pc Support (Cctv)", 160.0, "mtr", 1, "2026-11-27"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Procurement", 130.0, "mtr", 1, "2026-11-30"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Checkpoint", 120.0, "mtr", 1, "2026-12-07"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Dc Core Gd Komputer", 104.0, "mtr", 1, "2026-12-13"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Ig Room", 60.0, "mtr", 1, "2026-12-14"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Gd.Security", 25.0, "mtr", 1, "2026-11-30"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Gd. Ndt", 20.0, "mtr", 1, "2026-12-09"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Medical", 20.0, "mtr", 1, "2026-11-30"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Itda", 15.0, "mtr", 1, "2026-12-01"], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "Gudang 8", 10.0, "mtr", 1, "2026-12-09"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Gedung Warehouse", 660.0, "mtr", 5, "2026-12-11"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Gd. Main Office", 466.0, "mtr", 6, "2026-12-15"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Marine", 455.0, "mtr", 2, "2026-11-20"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Pos Gate 2", 414.0, "mtr", 2, "2026-12-04"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Dc Core Gd Komputer", 370.0, "mtr", 1, "2026-11-25"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Gedung Komunikasi", 130.0, "mtr", 1, "2026-11-24"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Keuangan Lt2", 115.0, "mtr", 1, "2026-11-22"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Procurement", 80.0, "mtr", 1, "2026-11-17"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Medical", 70.0, "mtr", 1, "2026-11-17"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Qm/Rapat", 70.0, "mtr", 1, "2026-11-17"], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "Pos Warehouse", 50.0, "mtr", 1, "2026-12-11"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Gedung Warehouse", 506.0, "mtr", 6, "2026-12-10"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Gd. Main Office", 356.0, "mtr", 6, "2026-12-15"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Marine", 350.0, "mtr", 2, "2026-11-20"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Pos Gate 2", 344.0, "mtr", 4, "2026-12-04"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Dc Core Gd Komputer", 220.0, "mtr", 2, "2026-11-25"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Lab Inspeksi", 180.0, "mtr", 2, "2026-12-16"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Gedung R New Dc", 135.0, "mtr", 5, "2026-12-01"], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "Pos Warehouse", 40.0, "mtr", 1, "2026-12-11"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Gedung R New Dc", 65.0, "mtr", 4, "2026-12-02"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Dc Core Gd Komputer", 19.0, "mtr", 2, "2026-11-26"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Gedung Warehouse", 11.5, "mtr", 3, "2026-12-11"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Gd. Main Office", 8.5, "mtr", 4, "2026-12-15"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Gedung Komunikasi", 7.0, "mtr", 1, "2026-11-23"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Pos Gate 2", 7.0, "mtr", 2, "2026-12-04"], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "Pos Warehouse", 3.0, "mtr", 1, "2026-12-11"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Jardat", 24.0, "titik", 1, "2026-11-11"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Gedung Komunikasi", 11.0, "titik", 2, "2026-12-02"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Ruang Pc Support (Cctv)", 8.0, "titik", 1, "2026-11-27"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Keuangan Lt2", 5.0, "titik", 1, "2026-12-09"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Dc Core Gd Komputer", 4.0, "titik", 1, "2026-12-13"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Ig Room", 4.0, "titik", 1, "2026-12-14"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Gd.Security", 2.0, "titik", 1, "2026-12-01"], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "Itda", 1.0, "titik", 1, "2026-12-01"], ["J2.2", "Jasa", "Instalasi OTB", "Gedung R New Dc", 6.0, "unit", 3, "2026-12-03"], ["J2.2", "Jasa", "Instalasi OTB", "Gd Kuning It", 2.0, "unit", 1, "2026-11-18"], ["J2.2", "Jasa", "Instalasi OTB", "Marine", 1.0, "unit", 1, "2026-11-21"], ["J2.2", "Jasa", "Instalasi OTB", "Medical", 1.0, "unit", 1, "2026-11-18"], ["J2.2", "Jasa", "Instalasi OTB", "Pos Parkiran", 1.0, "unit", 1, "2026-11-20"], ["J2.2", "Jasa", "Instalasi OTB", "Procurement", 1.0, "unit", 1, "2026-11-20"], ["J2.2", "Jasa", "Instalasi OTB", "Qm/Rapat", 1.0, "unit", 1, "2026-11-18"], ["J2.3", "Jasa", "Instalasi Rack", "Gedung Komunikasi", 4.0, "unit", 4, "2026-12-02"], ["J2.3", "Jasa", "Instalasi Rack", "Bapor", 1.0, "unit", 1, "2026-11-27"], ["J2.3", "Jasa", "Instalasi Rack", "Bengkel Las", 1.0, "unit", 1, "2026-12-10"], ["J2.3", "Jasa", "Instalasi Rack", "Camp.Limbah", 1.0, "unit", 1, "2026-12-09"], ["J2.3", "Jasa", "Instalasi Rack", "Demo Room Baru Lt2", 1.0, "unit", 1, "2026-11-26"], ["J2.3", "Jasa", "Instalasi Rack", "Demo Room Lama", 1.0, "unit", 1, "2026-12-07"], ["J2.3", "Jasa", "Instalasi Rack", "Eng&Dev", 1.0, "unit", 1, "2026-12-05"], ["J2.3", "Jasa", "Instalasi Rack", "Gd Kuning It", 1.0, "unit", 1, "2026-11-16"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 11", 1.0, "unit", 1, "2026-12-03"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 13", 1.0, "unit", 1, "2026-12-01"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 2", 1.0, "unit", 1, "2026-12-01"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 3", 1.0, "unit", 1, "2026-12-01"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 4", 1.0, "unit", 1, "2026-12-03"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 5", 1.0, "unit", 1, "2026-12-02"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 6", 1.0, "unit", 1, "2026-12-01"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 7", 1.0, "unit", 1, "2026-12-03"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Es 9", 1.0, "unit", 1, "2026-12-02"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Geg", 1.0, "unit", 1, "2026-12-08"], ["J2.3", "Jasa", "Instalasi Rack", "Gd. Ndt", 1.0, "unit", 1, "2026-12-09"], ["J2.3", "Jasa", "Instalasi Rack", "Gd.Pltd", 1.0, "unit", 1, "2026-12-15"], ["J2.3", "Jasa", "Instalasi Rack", "Gedung R New Dc", 1.0, "unit", 1, "2026-11-25"], ["J2.3", "Jasa", "Instalasi Rack", "Gen. Main", 1.0, "unit", 1, "2026-11-23"], ["J2.3", "Jasa", "Instalasi Rack", "Gudang 2", 1.0, "unit", 1, "2026-12-07"], ["J2.3", "Jasa", "Instalasi Rack", "Gudang 3", 1.0, "unit", 1, "2026-12-04"], ["J2.3", "Jasa", "Instalasi Rack", "Gudang 4", 1.0, "unit", 1, "2026-12-04"], ["J2.3", "Jasa", "Instalasi Rack", "Gudang 8", 1.0, "unit", 1, "2026-12-09"], ["J2.3", "Jasa", "Instalasi Rack", "Ig Room", 1.0, "unit", 1, "2026-12-12"], ["J2.3", "Jasa", "Instalasi Rack", "Itda", 1.0, "unit", 1, "2026-11-30"], ["J2.3", "Jasa", "Instalasi Rack", "Jardat", 1.0, "unit", 1, "2026-11-11"], ["J2.3", "Jasa", "Instalasi Rack", "Ma2_Toping", 1.0, "unit", 1, "2026-12-16"], ["J2.3", "Jasa", "Instalasi Rack", "Ma3_Mekanik", 1.0, "unit", 1, "2026-12-15"], ["J2.3", "Jasa", "Instalasi Rack", "Ma4_Tower", 1.0, "unit", 1, "2026-12-10"], ["J2.3", "Jasa", "Instalasi Rack", "Marine", 1.0, "unit", 1, "2026-11-14"], ["J2.3", "Jasa", "Instalasi Rack", "Medical", 1.0, "unit", 1, "2026-11-18"], ["J2.3", "Jasa", "Instalasi Rack", "Penlog", 1.0, "unit", 1, "2026-12-07"], ["J2.3", "Jasa", "Instalasi Rack", "Pos Parkiran", 1.0, "unit", 1, "2026-11-14"], ["J2.3", "Jasa", "Instalasi Rack", "Pos Warehouse", 1.0, "unit", 1, "2026-12-04"], ["J2.3", "Jasa", "Instalasi Rack", "Procurement", 1.0, "unit", 1, "2026-11-16"], ["J2.3", "Jasa", "Instalasi Rack", "Ptgc", 1.0, "unit", 1, "2026-11-24"], ["J2.3", "Jasa", "Instalasi Rack", "Qm/Rapat", 1.0, "unit", 1, "2026-11-18"], ["J2.3", "Jasa", "Instalasi Rack", "R. Hc", 1.0, "unit", 1, "2026-12-06"], ["J2.3", "Jasa", "Instalasi Rack", "R. Lobby/Aims", 1.0, "unit", 1, "2026-12-12"], ["J2.3", "Jasa", "Instalasi Rack", "R. Opi", 1.0, "unit", 1, "2026-12-06"], ["J2.3", "Jasa", "Instalasi Rack", "R. Rel", 1.0, "unit", 1, "2026-12-05"], ["J2.3", "Jasa", "Instalasi Rack", "R.Audio Visual", 1.0, "unit", 1, "2026-12-12"], ["J2.3", "Jasa", "Instalasi Rack", "R.Ojt", 1.0, "unit", 1, "2026-12-12"], ["J2.3", "Jasa", "Instalasi Rack", "R.Projeng", 1.0, "unit", 1, "2026-12-12"], ["J2.3", "Jasa", "Instalasi Rack", "Ruang Pc Support (Cctv)", 1.0, "unit", 1, "2026-12-09"], ["J2.3", "Jasa", "Instalasi Rack", "Sasana Suka", 1.0, "unit", 1, "2026-11-27"], ["J2.3", "Jasa", "Instalasi Rack", "Workshop", 1.0, "unit", 1, "2026-12-11"], ["J2.4", "Jasa", "Instalasi Patch Panel & Cable Management", "Jardat", 2.0, "unit", 1, "2026-11-11"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Gedung R New Dc", 144.0, "core", 3, "2026-12-03"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Gd Kuning It", 32.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Gudang 3", 16.0, "core", 2, "2026-12-09"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Pos Parkiran", 16.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Marine", 8.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Medical", 8.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Procurement", 8.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Qm/Rapat", 8.0, "core", 1, "2026-11-23"], ["J2.5", "Jasa", "Terminasi Kabel FO", "Itda", 4.0, "core", 1, "2026-11-30"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Dc Core Gd Komputer", 4.0, "unit", 3, "2026-12-12"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R.Mps", 3.0, "unit", 2, "2026-12-12"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Eng&Dev", 2.0, "unit", 2, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gd Kuning It", 2.0, "unit", 1, "2026-11-19"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Keuangan Lt2", 2.0, "unit", 1, "2026-11-28"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Bengkel Las", 1.0, "unit", 1, "2026-12-10"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Camp.Limbah", 1.0, "unit", 1, "2026-12-09"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Checkpoint", 1.0, "unit", 1, "2026-11-26"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Demo Room Baru Lt1", 1.0, "unit", 1, "2026-11-26"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Demo Room Baru Lt2", 1.0, "unit", 1, "2026-11-26"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Demo Room Lama", 1.0, "unit", 1, "2026-12-07"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gd. Geg", 1.0, "unit", 1, "2026-12-08"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gd.Pltd", 1.0, "unit", 1, "2026-12-15"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gen. Main", 1.0, "unit", 1, "2026-11-23"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gudang 2", 1.0, "unit", 1, "2026-12-07"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gudang 3", 1.0, "unit", 1, "2026-12-04"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Gudang 4", 1.0, "unit", 1, "2026-12-04"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ig Room", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Itda", 1.0, "unit", 1, "2026-11-30"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Jardat", 1.0, "unit", 1, "2026-11-20"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ma2_Toping", 1.0, "unit", 1, "2026-12-16"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ma3_Mekanik", 1.0, "unit", 1, "2026-12-15"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ma4_Tower", 1.0, "unit", 1, "2026-12-10"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Marine", 1.0, "unit", 1, "2026-11-22"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Medical", 1.0, "unit", 1, "2026-11-19"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Penlog", 1.0, "unit", 1, "2026-12-07"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Pool Angkutan", 1.0, "unit", 1, "2026-11-23"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Procurement", 1.0, "unit", 1, "2026-11-28"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ptgc", 1.0, "unit", 1, "2026-11-24"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Qm/Rapat", 1.0, "unit", 1, "2026-11-19"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Atm", 1.0, "unit", 1, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Hc", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Lobby/Aims", 1.0, "unit", 1, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Main Prod", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Opi", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Pantry Solar", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Poliklinik", 1.0, "unit", 1, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Rel", 1.0, "unit", 1, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Rpo", 1.0, "unit", 1, "2026-12-05"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Ta", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R. Temporer", 1.0, "unit", 1, "2026-12-06"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R.Eiie", 1.0, "unit", 1, "2026-12-12"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R.Ojt", 1.0, "unit", 1, "2026-12-12"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "R.Projeng", 1.0, "unit", 1, "2026-12-12"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Ruang Pc Support (Cctv)", 1.0, "unit", 1, "2026-12-10"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Sasana Suka", 1.0, "unit", 1, "2026-11-27"], ["J2.7", "Jasa", "Instalasi Fisik Switch", "Workshop", 1.0, "unit", 1, "2026-12-11"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Gd Kuning It", 5.0, "unit", 1, "2026-12-08"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Keuangan Lt2", 5.0, "unit", 1, "2026-12-09"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Dc Core Gd Komputer", 3.0, "unit", 3, "2026-12-17"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Checkpoint", 1.0, "unit", 1, "2026-12-17"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Itda", 1.0, "unit", 1, "2026-12-17"], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "Ptgc", 1.0, "unit", 1, "2026-12-10"], ["J2.9", "Jasa", "Instalasi Fisik Wireless LAN Controller", "Dc Core Gd Komputer", 2.0, "unit", 1, "2026-11-30"], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "Marine", 455.0, "mtr", 2, "2026-11-20"], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "Keuangan Lt2", 115.0, "mtr", 1, "2026-11-22"], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "Procurement", 80.0, "mtr", 1, "2026-11-17"], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "Medical", 70.0, "mtr", 1, "2026-11-17"], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "Qm/Rapat", 70.0, "mtr", 1, "2026-11-17"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Bapor", 1.0, "unit", 1, "2026-11-27"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Demo Room Baru Lt2", 1.0, "unit", 1, "2026-11-26"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Demo Room Lama", 1.0, "unit", 1, "2026-12-07"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Eng&Dev", 1.0, "unit", 1, "2026-12-05"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 11", 1.0, "unit", 1, "2026-12-03"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 13", 1.0, "unit", 1, "2026-12-01"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 2", 1.0, "unit", 1, "2026-12-01"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 3", 1.0, "unit", 1, "2026-12-01"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 4", 1.0, "unit", 1, "2026-12-03"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 5", 1.0, "unit", 1, "2026-12-02"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 6", 1.0, "unit", 1, "2026-12-01"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 7", 1.0, "unit", 1, "2026-12-03"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Es 9", 1.0, "unit", 1, "2026-12-02"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Geg", 1.0, "unit", 1, "2026-12-08"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd.Pltd", 1.0, "unit", 1, "2026-12-15"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gedung Komunikasi", 1.0, "unit", 1, "2026-12-02"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gedung R New Dc", 1.0, "unit", 1, "2026-11-25"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gen. Main", 1.0, "unit", 1, "2026-11-23"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gudang 2", 1.0, "unit", 1, "2026-12-07"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gudang 3", 1.0, "unit", 1, "2026-12-04"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gudang 4", 1.0, "unit", 1, "2026-12-04"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Itda", 1.0, "unit", 1, "2026-11-30"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Jardat", 1.0, "unit", 1, "2026-11-11"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ma2_Toping", 1.0, "unit", 1, "2026-12-16"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ma3_Mekanik", 1.0, "unit", 1, "2026-12-15"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Marine", 1.0, "unit", 1, "2026-11-14"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Medical", 1.0, "unit", 1, "2026-11-18"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Penlog", 1.0, "unit", 1, "2026-12-07"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Pos Parkiran", 1.0, "unit", 1, "2026-11-14"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Pos Warehouse", 1.0, "unit", 1, "2026-12-04"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Procurement", 1.0, "unit", 1, "2026-11-16"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ptgc", 1.0, "unit", 1, "2026-11-24"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Qm/Rapat", 1.0, "unit", 1, "2026-11-18"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R. Hc", 1.0, "unit", 1, "2026-12-06"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R. Lobby/Aims", 1.0, "unit", 1, "2026-12-12"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R. Opi", 1.0, "unit", 1, "2026-12-06"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R. Rel", 1.0, "unit", 1, "2026-12-05"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R.Ojt", 1.0, "unit", 1, "2026-12-12"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R.Projeng", 1.0, "unit", 1, "2026-12-12"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Sasana Suka", 1.0, "unit", 1, "2026-11-27"], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Workshop", 1.0, "unit", 1, "2026-12-11"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gedung Komunikasi", 3.0, "unit", 3, "2026-12-02"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Bengkel Las", 1.0, "unit", 1, "2026-12-10"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Camp.Limbah", 1.0, "unit", 1, "2026-12-09"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd Kuning It", 1.0, "unit", 1, "2026-11-16"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gd. Ndt", 1.0, "unit", 1, "2026-12-09"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Gudang 8", 1.0, "unit", 1, "2026-12-09"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ig Room", 1.0, "unit", 1, "2026-12-12"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ma4_Tower", 1.0, "unit", 1, "2026-12-10"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "R.Audio Visual", 1.0, "unit", 1, "2026-12-12"], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "Ruang Pc Support (Cctv)", 1.0, "unit", 1, "2026-12-09"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Jardat", 2.0, "roll", 1, "2026-11-11"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Gedung Komunikasi", 1.0, "roll", 1, "2026-12-02"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Ruang Pc Support (Cctv)", 1.0, "roll", 1, "2026-11-27"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Procurement", 0.42, "roll", 1, "2026-11-30"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Dc Core Gd Komputer", 0.34, "roll", 1, "2026-12-13"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Ig Room", 0.2, "roll", 1, "2026-12-14"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Gd.Security", 0.09, "roll", 1, "2026-11-30"], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "Gd. Health", 0.07, "roll", 1, "2026-11-30"], ["M16", "Barang", "Konektor RJ45 Cat6 Plastik + Plug boot (1 pack = 50 pcs)", "Jardat", 1.0, "pack", 1, "2026-11-11"], ["M17", "Barang", "RJ45 Cat6 Patch Cord Panjang 1 Meter", "Jardat", 24.0, "pcs", 1, "2026-11-11"], ["M17", "Barang", "RJ45 Cat6 Patch Cord Panjang 1 Meter", "Dc Core Gd Komputer", 4.0, "pcs", 1, "2026-11-30"], ["M19", "Barang", "Rackmounted Cable Management 1U", "Dc Core Gd Komputer", 2.0, "unit", 1, "2026-12-12"], ["M19", "Barang", "Rackmounted Cable Management 1U", "Eng&Dev", 1.0, "unit", 1, "2026-12-06"], ["M19", "Barang", "Rackmounted Cable Management 1U", "Jardat", 1.0, "unit", 1, "2026-11-11"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R. Hc", 1.0, "unit", 1, "2026-12-06"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R. Opi", 1.0, "unit", 1, "2026-12-06"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R. Rel", 1.0, "unit", 1, "2026-12-06"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R. Ta", 1.0, "unit", 1, "2026-12-06"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R.Mps", 1.0, "unit", 1, "2026-12-12"], ["M19", "Barang", "Rackmounted Cable Management 1U", "R.Ojt", 1.0, "unit", 1, "2026-12-12"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Gedung Warehouse", 660.0, "mtr", 5, "2026-12-11"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Gd. Main Office", 466.0, "mtr", 6, "2026-12-15"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Pos Gate 2", 414.0, "mtr", 2, "2026-12-04"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Dc Core Gd Komputer", 370.0, "mtr", 1, "2026-11-25"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Gedung Komunikasi", 130.0, "mtr", 1, "2026-11-24"], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "Pos Warehouse", 50.0, "mtr", 1, "2026-12-11"], ["M21", "Barang", "Rackmount Patch Panel 24 Port Cat 6 (Include Modular Jack)", "Jardat", 1.0, "unit", 1, "2026-11-11"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Gedung R New Dc", 12.5, "btg", 3, "2026-11-30"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Pos Gate 2", 5.0, "btg", 3, "2026-12-04"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Gd. Main Office", 3.0, "btg", 3, "2026-12-08"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Gedung Warehouse", 3.0, "btg", 3, "2026-12-11"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Dc Core Gd Komputer", 2.8, "btg", 2, "2026-11-26"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Gedung Komunikasi", 1.1, "btg", 1, "2026-11-23"], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Pos Warehouse", 1.0, "btg", 1, "2026-12-11"], ["M23", "Jasa", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "Gd. Main Office", 0.08, "btg", 1, "2026-12-15"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Gedung Warehouse", 506.0, "mtr", 6, "2026-12-10"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Gd. Main Office", 356.0, "mtr", 6, "2026-12-15"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Marine", 350.0, "mtr", 2, "2026-11-20"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Pos Gate 2", 344.0, "mtr", 3, "2026-12-04"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Dc Core Gd Komputer", 220.0, "mtr", 2, "2026-11-25"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Lab Inspeksi", 180.0, "mtr", 2, "2026-12-16"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Gedung R New Dc", 135.0, "mtr", 5, "2026-12-01"], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "Pos Warehouse", 40.0, "mtr", 1, "2026-12-11"], ["M28", "Barang", "Patok FO", "Marine", 11.0, "pcs", 1, "2026-11-26"], ["M28", "Barang", "Patok FO", "Dc Core Gd Komputer", 8.0, "pcs", 1, "2026-11-26"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Marine", 10.0, "btg", 2, "2026-11-21"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Gedung Warehouse", 6.0, "btg", 1, "2026-12-09"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Gd.Security", 3.0, "btg", 1, "2026-11-30"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Ruang Pc Support (Cctv)", 2.0, "btg", 1, "2026-11-27"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Checkpoint", 1.0, "btg", 1, "2026-11-26"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Dc Core Gd Komputer", 1.0, "btg", 1, "2026-11-24"], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "Gedung R New Dc", 1.0, "btg", 1, "2026-11-25"], ["M31", "Barang", "Sock Pipa Conduit 20 mm @100 Pcs", "Marine", 2.0, "pack", 1, "2026-11-18"], ["M32", "Barang", "Klem Pipa Conduit 20 mm @100 Pcs", "Marine", 0.0, "pack", 1, "2026-11-18"], ["M36", "Barang", "Flexible Protector 20 mm (1 Roll = 50 Meter)", "Marine", 3.0, "roll", 2, "2026-11-21"], ["M36", "Barang", "Flexible Protector 20 mm (1 Roll = 50 Meter)", "Pos Gate 2", 1.0, "roll", 1, "2026-12-04"], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "Gedung Komunikasi", 15.0, "btg", 1, "2026-12-04"], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "Gd. Main Office", 10.0, "btg", 1, "2026-12-04"], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "Itda", 10.0, "btg", 1, "2026-11-30"], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "Gd.Security", 6.0, "btg", 1, "2026-11-30"], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "Ruang Pc Support (Cctv)", 5.0, "btg", 1, "2026-11-28"], ["M38", "Barang", "Ties Cable 200 L @100 pcs", "Jardat", 2.0, "pack", 1, "2026-11-11"], ["M38", "Barang", "Ties Cable 200 L @100 pcs", "Keuangan Lt2", 1.0, "pack", 1, "2026-11-28"], ["M5", "Barang", "Patchcord Single Mode SC/LC Duplex 5-Meter", "Procurement", 2.0, "pcs", 1, "2026-11-29"], ["M6", "Barang", "Patchcord Multi Mode ST/LC Duplex 3-Meter", "Procurement", 3.0, "pcs", 1, "2026-11-28"], ["M6", "Barang", "Patchcord Multi Mode ST/LC Duplex 3-Meter", "Marine", 2.0, "pcs", 1, "2026-11-21"], ["M7", "Barang", "Patchcord Single Mode ST/LC Duplex 3-Meter", "Ma3_Mekanik", 2.0, "pcs", 1, "2026-12-14"], ["M7", "Barang", "Patchcord Single Mode ST/LC Duplex 3-Meter", "Marine", 2.0, "pcs", 1, "2026-11-21"], ["M7", "Barang", "Patchcord Single Mode ST/LC Duplex 3-Meter", "Procurement", 1.0, "pcs", 1, "2026-11-28"], ["M7", "Barang", "Patchcord Single Mode ST/LC Duplex 3-Meter", "R. Rpo", 1.0, "pcs", 1, "2026-12-10"], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "Gd Kuning It", 1.0, "unit", 1, "2026-11-18"], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "Marine", 1.0, "unit", 1, "2026-11-21"], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "Medical", 1.0, "unit", 1, "2026-11-18"], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "Procurement", 1.0, "unit", 1, "2026-11-20"], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "Qm/Rapat", 1.0, "unit", 1, "2026-11-18"], ["M9", "Barang", "Rackmount OTB 24 Core Single Mode SC (Include Pigtail)", "Gedung R New Dc", 6.0, "unit", 2, "2026-12-02"], ["M9", "Barang", "Rackmount OTB 24 Core Single Mode SC (Include Pigtail)", "Gd Kuning It", 1.0, "unit", 1, "2026-11-18"], ["M9", "Barang", "Rackmount OTB 24 Core Single Mode SC (Include Pigtail)", "Pos Parkiran", 1.0, "unit", 1, "2026-11-20"]], "boq": [["J1.1", "Jasa", "Galian beton", "mtr kubik", 68.0, 32.31, 35.69, 47.5], ["J1.2", "Jasa", "Penimbunan beton", "mtr kubik", 68.0, 32.31, 35.69, 47.5], ["J1.3", "Jasa", "Galian tanah biasa", "mtr kubik", 1582.0, 386.04, 1195.96, 24.4], ["J1.4", "Jasa", "Penimbunan tanah biasa", "mtr kubik", 1582.0, 386.04, 1195.96, 24.4], ["J1.5", "Jasa", "Penarikan Kabel Jaringan UTP & STP", "mtr", 14640.0, 1689.0, 12951.0, 11.5], ["J1.6", "Jasa", "Penarikan Kabel Jaringan FO", "mtr", 9350.0, 2880.0, 6470.0, 30.8], ["J1.7", "Jasa", "Penarikan Subduct HDPE", "mtr", 9350.0, 2131.0, 7219.0, 22.8], ["J1.8", "Jasa", "Penarikan Pipa Galvanis", "mtr", 564.0, 121.0, 443.0, 21.5], ["J1.9", "Jasa", "Penarikan Kabel Power", "mtr", 200.0, 0.0, 200.0, 0.0], ["J1.10", "Jasa", "Penarikan Pipa Conduit", "btg", 388.6, 21.0, 367.6, 5.4], ["J1.11", "Jasa", "Pemasangan Patok Penanda FO", "pcs", 187.0, 24.0, 163.0, 12.8], ["J2.1", "Jasa", "Terminasi Kabel Jaringan UTP dan STP", "titik", 320.0, 59.0, 261.0, 18.4], ["J2.2", "Jasa", "Instalasi OTB", "unit", 58.0, 13.0, 45.0, 22.4], ["J2.3", "Jasa", "Instalasi Rack", "unit", 144.0, 53.0, 91.0, 36.8], ["J2.4", "Jasa", "Instalasi Patch Panel & Cable Management", "unit", 57.0, 2.0, 55.0, 3.5], ["J2.5", "Jasa", "Terminasi Kabel FO", "core", 608.0, 244.0, 364.0, 40.1], ["J2.6", "Jasa", "Terminasi Kabel Power", "titik", 54.0, 0.0, 54.0, 0.0], ["J2.7", "Jasa", "Instalasi Fisik Switch", "unit", 131.0, 55.0, 76.0, 42.0], ["J2.8", "Jasa", "Instalasi Fisik Access Point", "unit", 138.0, 16.0, 122.0, 11.6], ["J2.9", "Jasa", "Instalasi Fisik Wireless LAN Controller", "unit", 2.0, 2.0, 0.0, 100.0], ["J2.12", "Jasa", "Instalasi UPS Tipe 2 (1 phase 3 kVA)", "unit", 28.0, 0.0, 28.0, 0.0], ["J2.13", "Jasa", "Instalasi Grounding", "set", 17.0, 0.0, 17.0, 0.0], ["J2.14", "Jasa", "Testing & Commissioning Sistem Perangkat", "ls", 1.0, 0.0, 1.0, 0.0], ["A1", "Barang", "Server Farm Switch Tipe 1 (48 ports GE + 4 SFP+ 10G)", "unit", 1.0, 1.0, 0.0, 100.0], ["A2", "Barang", "Server Farm Switch Tipe 2 (24 ports GE + 4 SFP+ 10G)", "unit", 1.0, 0.0, 1.0, 0.0], ["A3", "Barang", "Edge Switch 24 GE & 4 SFP+", "unit", 1.0, 0.0, 1.0, 0.0], ["A4", "Barang", "Access Switch L2 Stack", "unit", 14.0, 4.0, 10.0, 28.6], ["A5", "Barang", "Multigigabit Access Switch L2 Tipe 1 48 Port", "unit", 6.0, 6.0, 0.0, 100.0], ["A6", "Barang", "Multigigabit Access Switch L2 Tipe 2 24 Port", "unit", 1.0, 0.0, 1.0, 0.0], ["A7", "Barang", "Access Switch L2 Tipe 1 Non-Stack (4 SFP+, 48 GE PoE+)", "unit", 38.0, 18.0, 20.0, 47.4], ["A8", "Barang", "Access Switch L2 Tipe 2 Non-Stack (4 SFP+, 24 GE PoE+)", "unit", 37.0, 18.0, 19.0, 48.6], ["A9", "Barang", "Access Switch L2 Tipe 3 Non-Stack (2 SFP+, 8 GE PoE+)", "unit", 32.0, 8.0, 24.0, 25.0], ["A10", "Barang", "Wireless LAN Controller", "unit", 2.0, 2.0, 0.0, 100.0], ["A11", "Barang", "Indoor Access Point Tipe 1", "unit", 89.0, 27.0, 62.0, 30.3], ["A12", "Barang", "Indoor Access Point Tipe 2", "unit", 9.0, 7.0, 2.0, 77.8], ["A13", "Barang", "UPS Tipe 2 (3kVA)", "unit", 28.0, 0.0, 28.0, 0.0], ["M1", "Barang", "Kabel FO SM 8 Core 9/125um for Subduct Underground Installation", "mtr", 4850.0, 790.0, 4060.0, 16.3], ["M2", "Barang", "Kabel FO SM 24 Core 9/125um for Subduct Underground Installation", "mtr", 4500.0, 2090.0, 2410.0, 46.4], ["M4", "Barang", "Patchcord Multi Mode SC/LC Duplex 5-Meter", "pcs", 5.0, 0.0, 5.0, 0.0], ["M5", "Barang", "Patchcord Single Mode SC/LC Duplex 5-Meter", "pcs", 5.0, 2.0, 3.0, 40.0], ["M6", "Barang", "Patchcord Multi Mode ST/LC Duplex 3-Meter", "pcs", 28.0, 5.0, 23.0, 17.9], ["M7", "Barang", "Patchcord Single Mode ST/LC Duplex 3-Meter", "pcs", 288.0, 6.0, 282.0, 2.1], ["M8", "Barang", "Rackmount OTB 8 Core Single Mode SC (Include Pigtail)", "unit", 22.0, 5.0, 17.0, 22.7], ["M9", "Barang", "Rackmount OTB 24 Core Single Mode SC (Include Pigtail)", "unit", 26.0, 8.0, 18.0, 30.8], ["M11", "Barang", "Dinrail Mounted - OTB 8 Core Single Mode SC (Include Pigtail)", "unit", 4.0, 0.0, 4.0, 0.0], ["M12", "Barang", "Dinrail Mounted - OTB 24 Core Single Mode SC (Include Pigtail)", "unit", 6.0, 0.0, 6.0, 0.0], ["M13", "Barang", "Wallmounted 12U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "unit", 96.0, 41.0, 55.0, 42.7], ["M14", "Barang", "Wallmounted 15U Rack Depth 550mm (Include Fan & PDU 6 outlet)", "unit", 48.0, 12.0, 36.0, 25.0], ["M15", "Barang", "Kabel UTP Cat 6 (1 Roll = 305 m)", "roll", 48.0, 5.11, 42.89, 10.6], ["M16", "Barang", "Konektor RJ45 Cat6 Plastik + Plug boot (1 pack = 50 pcs)", "pack", 58.0, 1.0, 57.0, 1.7], ["M17", "Barang", "RJ45 Cat6 Patch Cord Panjang 1 Meter", "pcs", 432.0, 28.0, 404.0, 6.5], ["M18", "Barang", "RJ45 Cat6 Patch Cord Panjang 3 Meter", "pcs", 160.0, 0.0, 160.0, 0.0], ["M19", "Barang", "Rackmounted Cable Management 1U", "unit", 28.0, 10.0, 18.0, 35.7], ["M20", "Barang", "Rackmount Patch Panel 8 Port Cat 6 (Include Modular Jack)", "unit", 18.0, 0.0, 18.0, 0.0], ["M21", "Barang", "Rackmount Patch Panel 24 Port Cat 6 (Include Modular Jack)", "unit", 1.0, 1.0, 0.0, 100.0], ["M22", "Barang", "Rackmount Patch Panel 48 Port Cat 6 (Include Modular Jack)", "unit", 10.0, 0.0, 10.0, 0.0], ["M23", "Barang", "Pipa Galvanis 1 1/2 inch x 2mm x Panjang 6 Meter per Batang", "btg", 94.0, 28.48, 65.52, 30.3], ["M24", "Barang", "Kabel Power NYY 3x2.5 mm (1 Roll = 100 m)", "roll", 2.0, 0.0, 2.0, 0.0], ["M25", "Barang", "MCB 1P 4A", "pcs", 17.0, 0.0, 17.0, 0.0], ["M26", "Barang", "Surge Arrester Domae 10 kA 1P+N", "pcs", 17.0, 0.0, 17.0, 0.0], ["M27", "Barang", "Subduct HDPE Fiber Optic (Warna Orange) Ukuran 40/33", "mtr", 9350.0, 2131.0, 7219.0, 22.8], ["M28", "Barang", "Patok FO", "pcs", 187.0, 19.0, 168.0, 10.2], ["M29", "Barang", "Grounding Set untuk Wallmounted Rack", "set", 17.0, 0.0, 17.0, 0.0], ["M30", "Barang", "Pipa Conduit 20mm Panjang 2.9 Meter", "btg", 134.0, 24.0, 110.0, 17.9], ["M31", "Barang", "Sock Pipa Conduit 20 mm @100 Pcs", "pack", 27.0, 2.0, 25.0, 7.4], ["M32", "Barang", "Klem Pipa Conduit 20 mm @100 Pcs", "pack", 27.0, 0.0, 27.0, 0.0], ["M33", "Barang", "L-Bow 20 mm", "pcs", 27.0, 0.0, 27.0, 0.0], ["M34", "Barang", "T-Dus Cabang 3 20 mm", "pcs", 80.0, 0.0, 80.0, 0.0], ["M35", "Barang", "T-Dus Cabang 4 20 mm", "pcs", 80.0, 0.0, 80.0, 0.0], ["M36", "Barang", "Flexible Protector 20 mm (1 Roll = 50 Meter)", "roll", 160.0, 4.0, 156.0, 2.5], ["M37", "Barang", "Cable Duct TC 2 @ 1 m", "btg", 6000.0, 46.0, 5954.0, 0.8], ["M38", "Barang", "Ties Cable 200 L @100 pcs", "pack", 163.0, 3.0, 160.0, 1.8], ["M40", "Barang", "Toolset S10", "set", 2.0, 0.0, 2.0, 0.0], ["M41", "Barang", "CATV/FTTH toolset lengkap dengan OPM VFL Cleaver FO", "set", 2.0, 0.0, 2.0, 0.0], ["M42", "Barang", "RJ-11/RJ-45 crimp/cut/strip tool", "pcs", 2.0, 0.0, 2.0, 0.0], ["M43", "Barang", "Auto Fusion Splicer FO – 16S", "unit", 2.0, 0.0, 2.0, 0.0], ["M45", "Barang", "FLUKE Networks - Network Analyzers MS2-KIT MicroScanner2", "unit", 1.0, 0.0, 1.0, 0.0], ["M46", "Barang", "Management Console with Integrated Ethernet Port", "unit", 1.0, 0.0, 1.0, 0.0]]};
+    let DATA = JSON.parse(JSON.stringify(FALLBACK_DATA));
+
+    const DEFAULT_LIVE_URL = 'https://script.google.com/macros/s/AKfycbxxYsCUoWAoKCUL1bKJJ8c2HaUUza7DD-fGDDcDnlD7dqeh1ScdFhQjeBEW8t1Sem69/exec';
+
+    const STATE = {
+      tab: 'overview',
+      kode: 'J1.6',
+      loc: 'SEMUA',
+      kat: 'SEMUA',
+      boqSearch: '',
+      boqKat: 'SEMUA',
+      liveUrl: localStorage.getItem('ru2_live_api_url') !== null ? localStorage.getItem('ru2_live_api_url') : DEFAULT_LIVE_URL,
+      autoRefresh: localStorage.getItem('ru2_auto_refresh') === null ? true : localStorage.getItem('ru2_auto_refresh') === '1',
+      timer: null,
+      charts: {}
+    };
+
+    function fmt(n) {
+      if (n === null || n === undefined || isNaN(n)) return '0';
+      return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    }
+
+    function fmtPct(n) {
+      if (n === null || n === undefined || isNaN(n)) return '0,0%';
+      return Number(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      const p = String(iso).split('-');
+      if (p.length !== 3) return iso;
+      const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      const m = parseInt(p[1], 10) - 1;
+      return parseInt(p[2], 10) + ' ' + (bulan[m] || p[1]) + ' ' + p[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function setConnBadge(isLive, label) {
+      const b = document.getElementById('connBadge');
+      if (!b) return;
+      if (isLive) {
+        b.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30';
+        b.textContent = '● ' + (label || 'Mode Live');
+      } else {
+        b.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30';
+        b.textContent = '● ' + (label || 'Data Cadangan');
+      }
+    }
+
+    // Perhitungan TOTAL persis seperti baris TOTAL di Excel (SUM Realisasi / SUM Target)
+    function getExcelTotals(d) {
+      if (d.totals && typeof d.totals.overallPct === 'number') return d.totals;
+      const boq = Array.isArray(d.boq) ? d.boq : [];
+      const sumT = boq.reduce((a, r) => a + (Number(r[4]) || 0), 0);
+      const sumR = boq.reduce((a, r) => a + (Number(r[5]) || 0), 0);
+      const sumS = boq.reduce((a, r) => a + (Number(r[6]) || 0), 0);
+      const jArr = boq.filter(r => String(r[1]).toLowerCase() === 'jasa');
+      const bArr = boq.filter(r => String(r[1]).toLowerCase() === 'barang');
+      const jT = jArr.reduce((a, r) => a + (Number(r[4]) || 0), 0);
+      const jR = jArr.reduce((a, r) => a + (Number(r[5]) || 0), 0);
+      const bT = bArr.reduce((a, r) => a + (Number(r[4]) || 0), 0);
+      const bR = bArr.reduce((a, r) => a + (Number(r[5]) || 0), 0);
+      return {
+        overallPct: sumT > 0 ? (sumR / sumT) * 100 : 0,
+        jasaPct: jT > 0 ? (jR / jT) * 100 : 0,
+        barangPct: bT > 0 ? (bR / bT) * 100 : 0,
+        totalQty: sumT,
+        totalRealisasi: sumR,
+        totalSisa: sumS
+      };
+    }
+
+    function destroyChart(key) {
+      if (STATE.charts[key]) {
+        try { STATE.charts[key].destroy(); } catch (e) {}
+        STATE.charts[key] = null;
+      }
+    }
+
+    function renderKpis() {
+      const totalBarang = DATA.daily.reduce((a, r) => a + (Number(r[1]) || 0), 0);
+      const totalJasa = DATA.daily.reduce((a, r) => a + (Number(r[2]) || 0), 0);
+      const totalLog = totalBarang + totalJasa;
+      const uniqLocs = new Set(DATA.grp.map(r => r[3])).size;
+      const uniqKodes = new Set(DATA.grp.map(r => r[0])).size;
+      const totals = getExcelTotals(DATA);
+
+      document.getElementById('kpiTotalLog').textContent = fmt(totalLog);
+      document.getElementById('kpiSubLog').textContent = fmt(totalJasa) + ' Jasa | ' + fmt(totalBarang) + ' Barang';
+      document.getElementById('kpiLokasi').textContent = fmt(uniqLocs);
+      document.getElementById('kpiItemAktif').textContent = fmt(uniqKodes);
+      document.getElementById('kpiItemTotal').textContent = fmt(DATA.boq.length);
+      document.getElementById('boqTabCount').textContent = fmt(DATA.boq.length);
+      document.getElementById('kpiBoqPct').textContent = fmtPct(totals.overallPct);
+      document.getElementById('kpiBoqSub').textContent = 'Jasa ' + fmtPct(totals.jasaPct) + ' | Barang ' + fmtPct(totals.barangPct);
+
+      if (DATA.daily.length > 0) {
+        const firstD = fmtDate(DATA.daily[0][0]);
+        const lastD = fmtDate(DATA.daily[DATA.daily.length - 1][0]);
+        document.getElementById('subtitleInfo').textContent = firstD + ' – ' + lastD + ' (' + DATA.daily.length + ' Hari Kerja)';
+        document.getElementById('trendSubtitle').textContent = DATA.daily.length + ' hari kerja aktif (' + firstD + ' – ' + lastD + ')';
+      }
+    }
+
+    function renderOverview() {
+      renderKpis();
+
+      // Top 12 lokasi table
+      const tb = document.getElementById('tblTopLoc');
+      tb.innerHTML = DATA.topLoc.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 pr-3 font-semibold text-slate-800">${r[0]}</td>
+          <td class="py-2 px-2 text-right font-bold text-[#0b3d7a]">${fmt(r[1])}</td>
+          <td class="py-2 px-2 text-right text-slate-600">${fmt(r[2])}</td>
+          <td class="py-2 pl-2 text-right text-slate-500 text-xs">${fmtDate(r[3])}</td>
+        </tr>
+      `).join('');
+
+      if (typeof Chart === 'undefined') return;
+
+      // Daily chart
+      try {
+        destroyChart('daily');
+        const ctx = document.getElementById('chartDaily').getContext('2d');
+        STATE.charts.daily = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: DATA.daily.map(r => r[0].slice(5)),
+            datasets: [
+              { label: 'Barang', data: DATA.daily.map(r => r[1]), backgroundColor: '#0b3d7a', borderRadius: 4 },
+              { label: 'Jasa', data: DATA.daily.map(r => r[2]), backgroundColor: '#0ea5e9', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
+            plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      } catch (e) { console.warn(e); }
+
+      // BoQ Status doughnut
+      try {
+        destroyChart('boqStatus');
+        const done = DATA.boq.filter(r => r[7] >= 100).length;
+        const prog = DATA.boq.filter(r => r[7] > 0 && r[7] < 100).length;
+        const zero = DATA.boq.filter(r => r[7] <= 0).length;
+        document.getElementById('boqStatusSubtitle').textContent = 'Total ' + DATA.boq.length + ' item pekerjaan';
+        const ctx2 = document.getElementById('chartBoqStatus').getContext('2d');
+        STATE.charts.boqStatus = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: ['Selesai (100%)', 'Berjalan', 'Belum Mulai (0%)'],
+            datasets: [{ data: [done, prog, zero], backgroundColor: ['#10b981', '#006cb8', '#cbd5e1'], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    function getFilteredRows() {
+      return DATA.grp.filter(r => {
+        if (STATE.kode !== 'SEMUA' && r[0] !== STATE.kode) return false;
+        if (STATE.loc !== 'SEMUA' && r[3] !== STATE.loc) return false;
+        if (STATE.kat !== 'SEMUA' && r[1].toLowerCase() !== STATE.kat.toLowerCase()) return false;
+        return true;
+      });
+    }
+
+    function renderFilterView() {
+      document.getElementById('pickKodeLabel').textContent = STATE.kode;
+      document.getElementById('pickLocLabel').textContent = STATE.loc;
+      document.getElementById('pickKatLabel').textContent = STATE.kat;
+
+      const rows = getFilteredRows().slice().sort((a, b) => b[4] - a[4]);
+      const totalQty = rows.reduce((a, r) => a + (Number(r[4]) || 0), 0);
+      const totalEntri = rows.reduce((a, r) => a + (Number(r[6]) || 0), 0);
+      const lastDate = rows.reduce((m, r) => (r[7] > m ? r[7] : m), '');
+      const satuan = rows.length > 0 && STATE.kode !== 'SEMUA' ? rows[0][5] : 'campuran';
+
+      document.getElementById('fltTotalQty').textContent = fmt(totalQty);
+      document.getElementById('fltSatuan').textContent = satuan;
+      document.getElementById('fltTotalGroups').textContent = fmt(rows.length);
+      document.getElementById('fltTotalEntri').textContent = fmt(totalEntri);
+      document.getElementById('fltLastDate').textContent = fmtDate(lastDate);
+
+      // Dashboard header khusus per item
+      const boqItem = DATA.boq.find(b => b[0] === STATE.kode);
+      if (STATE.kode !== 'SEMUA' && (boqItem || rows.length > 0)) {
+        const title = boqItem ? boqItem[2] : rows[0][2];
+        const kat = boqItem ? boqItem[1] : rows[0][1];
+        const target = boqItem ? boqItem[4] : 0;
+        const real = boqItem ? boqItem[5] : totalQty;
+        const sisa = boqItem ? boqItem[6] : 0;
+        const pct = boqItem ? boqItem[7] : 0;
+        document.getElementById('itemDashBadge').textContent = STATE.kode + ' • ' + kat;
+        document.getElementById('itemDashTitle').textContent = title;
+        document.getElementById('itemDashBoqText').textContent =
+          'Target BoQ: ' + fmt(target) + ' ' + satuan + ' | Realisasi: ' + fmt(real) + ' ' + satuan + ' | Sisa: ' + fmt(sisa) + ' ' + satuan;
+        document.getElementById('itemDashPct').textContent = fmtPct(pct);
+        document.getElementById('itemDashBar').style.width = Math.min(Math.max(pct, 0), 100) + '%';
+        document.getElementById('chartItemLocTitle').textContent = 'Distribusi QTY per Lokasi (' + STATE.kode + ')';
+        document.getElementById('chartItemDateTitle').textContent = 'Volume per Tanggal Update Terakhir (' + STATE.kode + ')';
+      } else {
+        const totals = getExcelTotals(DATA);
+        document.getElementById('itemDashBadge').textContent = 'SEMUA ITEM';
+        document.getElementById('itemDashTitle').textContent = 'Ringkasan Lintas Item & Lokasi';
+        document.getElementById('itemDashBoqText').textContent = 'Progres Total BoQ (Excel) — Jasa ' + fmtPct(totals.jasaPct) + ' | Barang ' + fmtPct(totals.barangPct);
+        document.getElementById('itemDashPct').textContent = fmtPct(totals.overallPct);
+        document.getElementById('itemDashBar').style.width = Math.min(Math.max(totals.overallPct, 0), 100) + '%';
+        document.getElementById('chartItemLocTitle').textContent = 'Top 10 Lokasi (QTY / Entri)';
+        document.getElementById('chartItemDateTitle').textContent = 'Entri per Tanggal Update';
+      }
+
+      // Render tabel
+      const tb = document.getElementById('tblFiltered');
+      if (rows.length === 0) {
+        tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data sesuai filter.</td></tr>';
+      } else {
+        tb.innerHTML = rows.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 font-bold text-[#0b3d7a] whitespace-nowrap">${r[0]}</td>
+            <td class="py-2 px-2 text-slate-600">${r[1]}</td>
+            <td class="py-2 px-2 text-slate-800 max-w-[240px]">${r[2]}</td>
+            <td class="py-2 px-2 font-medium text-slate-800 whitespace-nowrap">${r[3]}</td>
+            <td class="py-2 px-2 text-right font-bold text-slate-900">${fmt(r[4])}</td>
+            <td class="py-2 px-2 text-slate-500">${r[5]}</td>
+            <td class="py-2 px-2 text-right text-slate-700">${fmt(r[6])}</td>
+            <td class="py-2 px-2.5 text-right text-slate-500 whitespace-nowrap">${fmtDate(r[7])}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Charts per item
+      if (typeof Chart === 'undefined') return;
+      try {
+        destroyChart('itemLoc');
+        const locAgg = {};
+        rows.forEach(r => { locAgg[r[3]] = (locAgg[r[3]] || 0) + (STATE.kode === 'SEMUA' ? r[6] : r[4]); });
+        const topLocs = Object.entries(locAgg).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        STATE.charts.itemLoc = new Chart(document.getElementById('chartItemLoc').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: topLocs.map(x => x[0]),
+            datasets: [{ label: STATE.kode === 'SEMUA' ? 'Entri' : satuan, data: topLocs.map(x => x[1]), backgroundColor: '#006cb8', borderRadius: 4 }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+          }
+        });
+      } catch (e) { console.warn(e); }
+
+      try {
+        destroyChart('itemDate');
+        const dateAgg = {};
+        rows.forEach(r => { dateAgg[r[7]] = (dateAgg[r[7]] || 0) + (STATE.kode === 'SEMUA' ? r[6] : r[4]); });
+        const dEntries = Object.entries(dateAgg).sort((a, b) => a[0].localeCompare(b[0]));
+        STATE.charts.itemDate = new Chart(document.getElementById('chartItemDate').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: dEntries.map(x => x[0].slice(5)),
+            datasets: [{ label: STATE.kode === 'SEMUA' ? 'Entri' : satuan, data: dEntries.map(x => x[1]), backgroundColor: '#0b3d7a', borderRadius: 4 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    function renderBoqView() {
+      const q = STATE.boqSearch.trim().toLowerCase();
+      const filtered = DATA.boq.filter(r => {
+        if (STATE.boqKat !== 'SEMUA' && r[1].toLowerCase() !== STATE.boqKat.toLowerCase()) return false;
+        if (q && !(r[0].toLowerCase().includes(q) || r[2].toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const tb = document.getElementById('tblBoq');
+      tb.innerHTML = filtered.map(r => {
+        const color = r[7] >= 100 ? 'bg-emerald-500' : (r[7] > 0 ? 'bg-[#006cb8]' : 'bg-slate-300');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2 font-bold text-[#0b3d7a] whitespace-nowrap">${r[0]}</td>
+            <td class="py-2 px-2 text-slate-600">${r[1]}</td>
+            <td class="py-2 px-2 text-slate-800">${r[2]}</td>
+            <td class="py-2 px-2 text-right text-slate-700 whitespace-nowrap">${fmt(r[4])} <span class="text-[10px] text-slate-400">${r[3]}</span></td>
+            <td class="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmt(r[5])}</td>
+            <td class="py-2 px-2 text-right text-slate-600 whitespace-nowrap">${fmt(r[6])}</td>
+            <td class="py-2 px-2">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${color} rounded-full" style="width:${Math.min(Math.max(r[7],0),100)}%"></div>
+                </div>
+                <span class="text-[11px] font-bold w-11 text-right">${fmtPct(r[7])}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Custom Bottom-Sheet Picker
+    let activePicker = null;
+    function openPicker(title, items, currentVal, onSelect) {
+      activePicker = { items, currentVal, onSelect };
+      document.getElementById('pickerTitle').textContent = title;
+      document.getElementById('pickerSearch').value = '';
+      renderPickerList('');
+      document.getElementById('pickerModal').classList.remove('hidden');
+    }
+
+    function renderPickerList(query) {
+      if (!activePicker) return;
+      const q = query.trim().toLowerCase();
+      const list = activePicker.items.filter(it => it.label.toLowerCase().includes(q) || (it.sub || '').toLowerCase().includes(q));
+      const box = document.getElementById('pickerList');
+      if (list.length === 0) {
+        box.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Tidak ditemukan.</p>';
+        return;
+      }
+      box.innerHTML = list.map(it => {
+        const selected = it.value === activePicker.currentVal;
+        return `
+          <button type="button" data-val="${encodeURIComponent(it.value)}" class="w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-blue-50 ${selected ? 'bg-blue-50/70' : ''}">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold ${selected ? 'text-[#0b3d7a]' : 'text-slate-800'} truncate">${it.label}</p>
+              ${it.sub ? `<p class="text-[11px] text-slate-500 truncate">${it.sub}</p>` : ''}
+            </div>
+            ${selected ? '<span class="text-[#0b3d7a] font-bold text-sm">✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+      box.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = decodeURIComponent(btn.getAttribute('data-val'));
+          activePicker.onSelect(val);
+          closePicker();
+        });
+      });
+    }
+
+    function closePicker() {
+      document.getElementById('pickerModal').classList.add('hidden');
+      activePicker = null;
+    }
+
+    function switchTab(name) {
+      STATE.tab = name;
+      ['overview', 'filter', 'boq'].forEach(t => {
+        const sec = document.getElementById('tab-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const isAct = b.getAttribute('data-tab') === name;
+        b.classList.toggle('active', isAct);
+        b.classList.toggle('text-blue-100', !isAct);
+      });
+      if (name === 'overview') renderOverview();
+      else if (name === 'filter') renderFilterView();
+      else if (name === 'boq') renderBoqView();
+    }
+
+    function exportCsv() {
+      const rows = getFilteredRows();
+      const header = ['Kode Item', 'Kategori', 'Uraian', 'Lokasi / Gedung', 'Total QTY', 'Satuan', 'Jumlah Entri', 'Update Terakhir'];
+      const lines = [header.join(',')].concat(rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Rekap_RU2_Dumai_' + STATE.kode + '.csv';
+      a.click();
+      showToast('CSV berhasil diunduh');
+    }
+
+    async function syncLiveData(manual) {
+      if (!STATE.liveUrl) {
+        setConnBadge(false, 'Data Cadangan');
+        if (manual) document.getElementById('settingsModal').classList.remove('hidden');
+        return;
+      }
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('spin');
+      try {
+        const res = await fetch(STATE.liveUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const live = await res.json();
+        if (Array.isArray(live.grp) && live.grp.length > 0) {
+          DATA = {
+            daily: live.daily || [],
+            topLoc: live.topLoc || [],
+            grp: live.grp || [],
+            boq: live.boq || [],
+            totals: live.totals || null
+          };
+          setConnBadge(true, 'Mode Live');
+          renderOverview();
+          renderFilterView();
+          renderBoqView();
+          if (manual) showToast('Data live berhasil diperbarui');
+        } else {
+          throw new Error('Format JSON tidak sesuai');
+        }
+      } catch (err) {
+        console.warn('Sync error:', err);
+        setConnBadge(false, 'Gagal Terhubung');
+        showToast('Gagal terhubung ke Live URL, memakai data cadangan');
+      } finally {
+        if (icon) icon.classList.remove('spin');
+      }
+    }
+
+    function setupAutoRefresh() {
+      if (STATE.timer) clearInterval(STATE.timer);
+      if (STATE.autoRefresh && STATE.liveUrl) {
+        STATE.timer = setInterval(() => syncLiveData(false), 60000);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Event listeners dipasang paling awal agar anti-macet
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('pickerClose').addEventListener('click', closePicker);
+      document.getElementById('pickerModal').addEventListener('click', e => {
+        if (e.target.id === 'pickerModal') closePicker();
+      });
+      document.getElementById('pickerSearch').addEventListener('input', e => renderPickerList(e.target.value));
+
+      document.getElementById('pickKodeBtn').addEventListener('click', () => {
+        const map = {};
+        DATA.grp.forEach(r => { if (!map[r[0]]) map[r[0]] = r[2]; });
+        const items = [{ value: 'SEMUA', label: 'SEMUA KODE ITEM', sub: Object.keys(map).length + ' item aktif' }]
+          .concat(Object.keys(map).sort().map(k => ({ value: k, label: k, sub: map[k] })));
+        openPicker('Pilih Kode Item', items, STATE.kode, val => {
+          STATE.kode = val;
+          renderFilterView();
+        });
+      });
+
+      document.getElementById('pickLocBtn').addEventListener('click', () => {
+        const locs = Array.from(new Set(DATA.grp.map(r => r[3]))).sort();
+        const items = [{ value: 'SEMUA', label: 'SEMUA LOKASI', sub: locs.length + ' lokasi unik' }]
+          .concat(locs.map(l => ({ value: l, label: l })));
+        openPicker('Pilih Lokasi / Gedung', items, STATE.loc, val => {
+          STATE.loc = val;
+          renderFilterView();
+        });
+      });
+
+      document.getElementById('pickKatBtn').addEventListener('click', () => {
+        const items = [
+          { value: 'SEMUA', label: 'SEMUA KATEGORI' },
+          { value: 'Jasa', label: 'Jasa' },
+          { value: 'Barang', label: 'Barang' }
+        ];
+        openPicker('Pilih Kategori', items, STATE.kat, val => {
+          STATE.kat = val;
+          renderFilterView();
+        });
+      });
+
+      document.getElementById('btnResetFilter').addEventListener('click', () => {
+        STATE.kode = 'SEMUA';
+        STATE.loc = 'SEMUA';
+        STATE.kat = 'SEMUA';
+        renderFilterView();
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+      document.getElementById('boqSearch').addEventListener('input', e => {
+        STATE.boqSearch = e.target.value;
+        renderBoqView();
+      });
+      document.getElementById('boqKatBtn').addEventListener('click', () => {
+        const items = [
+          { value: 'SEMUA', label: 'Semua' },
+          { value: 'Jasa', label: 'Jasa' },
+          { value: 'Barang', label: 'Barang' }
+        ];
+        openPicker('Filter Kategori BoQ', items, STATE.boqKat, val => {
+          STATE.boqKat = val;
+          document.getElementById('boqKatBtn').textContent = val === 'SEMUA' ? 'Semua' : val;
+          renderBoqView();
+        });
+      });
+
+      // Settings Modal
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('inputLiveUrl').value = STATE.liveUrl;
+        document.getElementById('chkAutoRefresh').checked = STATE.autoRefresh;
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+      document.getElementById('btnClearLiveUrl').addEventListener('click', () => {
+        STATE.liveUrl = '';
+        STATE.autoRefresh = false;
+        localStorage.setItem('ru2_live_api_url', '');
+        localStorage.setItem('ru2_auto_refresh', '0');
+        DATA = JSON.parse(JSON.stringify(FALLBACK_DATA));
+        setupAutoRefresh();
+        setConnBadge(false, 'Data Cadangan');
+        renderOverview(); renderFilterView(); renderBoqView();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('Beralih ke data cadangan');
+      });
+      document.getElementById('btnSaveLiveUrl').addEventListener('click', () => {
+        STATE.liveUrl = document.getElementById('inputLiveUrl').value.trim();
+        STATE.autoRefresh = document.getElementById('chkAutoRefresh').checked;
+        localStorage.setItem('ru2_live_api_url', STATE.liveUrl);
+        localStorage.setItem('ru2_auto_refresh', STATE.autoRefresh ? '1' : '0');
+        document.getElementById('settingsModal').classList.add('hidden');
+        setupAutoRefresh();
+        syncLiveData(true);
+      });
+      document.getElementById('btnRefresh').addEventListener('click', () => syncLiveData(true));
+
+      // Render awal
+      renderOverview();
+      renderFilterView();
+      renderBoqView();
+      setupAutoRefresh();
+      if (STATE.liveUrl) syncLiveData(false);
+    });
+  </script>
+</body>
+</html>
