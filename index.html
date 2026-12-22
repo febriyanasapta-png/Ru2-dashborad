@@ -384,6 +384,43 @@
           </div>
         </div>
       </div>
+
+      <!-- TABEL STATUS LOKASI FO (SUDAH DIPROGRES VS BELUM) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">Status Progress per Lokasi Survey FO (28 Rute)</h3>
+            <p class="text-xs text-slate-500" id="foLocStatsText">Sudah Progres: 0 | Belum Progres: 0 | Total Actual: 0 m</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" class="fo-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0b3d7a] text-white" data-fo-status="ALL">Semua</button>
+            <button type="button" class="fo-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200" data-fo-status="DONE">Sudah Progres</button>
+            <button type="button" class="fo-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200" data-fo-status="PENDING">Belum Progres</button>
+            <select id="foCoreFilter" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 bg-white">
+              <option value="ALL">Semua Core</option>
+              <option value="8 Core">8 Core</option>
+              <option value="24 Core">24 Core</option>
+            </select>
+            <input id="foLocSearch" type="text" placeholder="Cari lokasi / rute..." class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto scroll-touch">
+          <table class="w-full text-left text-xs sm:text-sm min-w-[680px]">
+            <thead>
+              <tr class="bg-[#0b3d7a] text-white text-[11px] uppercase">
+                <th class="py-2.5 px-2.5 rounded-tl-lg w-12">No</th>
+                <th class="py-2.5 px-2">Lokasi Survey</th>
+                <th class="py-2.5 px-2">Jenis Kabel</th>
+                <th class="py-2.5 px-2">Lokasi</th>
+                <th class="py-2.5 px-2 text-right">Actual FO (m)</th>
+                <th class="py-2.5 px-2.5 text-center rounded-tr-lg">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tblFoLocations" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -444,6 +481,9 @@
       kat: 'SEMUA',
       boqSearch: '',
       boqKat: 'SEMUA',
+      foStatus: 'ALL',
+      foCore: 'ALL',
+      foSearch: '',
       liveUrl: localStorage.getItem('ru2_live_api_url') !== null ? localStorage.getItem('ru2_live_api_url') : DEFAULT_LIVE_URL,
       autoRefresh: localStorage.getItem('ru2_auto_refresh') === null ? true : localStorage.getItem('ru2_auto_refresh') === '1',
       timer: null,
@@ -848,6 +888,8 @@
       activePicker = null;
     }
 
+const FO_LOCATIONS = [[1, "FO 24CORE SW CCTV MPJ - DIST MCR", "8 Core", "MCR", 0], [2, "FO 8CORE CORE Gd Komputer Lt1 - SW Keuangan lt2", "8 Core", "Keuangan lt2", 115], [3, "FO 8CORE SW GD KUNING - SW PROCURMENT", "8 Core", "Procurment", 80], [4, "FO 8CORE SW GD KUNING - SW QM", "8 Core", "QM/Rapat", 70], [5, "FO 8CORE SW GD KUNING - SW MEDICAL", "8 Core", "Medical", 70], [6, "FO 8CORE PROCURMENT - OTB POS - MARINE", "8 Core", "Marine", 455], [7, "FO 24CORE SW GD PURCHASING - CHECKPOINT", "8 Core", "Checkpoint", 120], [8, "FO 8CORE MCR - PLTU", "8 Core", "PLTU", 0], [9, "FO 24CORE DIST WAREHOUSE - PUMPHOUSE", "24 Core", "Pumphouse", 0], [10, "PUMPHOUSE - Blending", "24 Core", "Blending", 0], [11, "Blending - OM", "24 Core", "OM", 0], [12, "FO 24CORE DIST MO 2 - New DC", "24 Core", "Main Office", 466], [13, "FO 24CORE DIST WAREHOUSE 2 - New DC", "24 Core", "Gedung Warehouse", 660], [14, "FO 24 GD Komputer - Gate2", "24 Core", "Gate2", 414], [15, "FO 24 CORE H2PLANT - PL2", "8 Core", "PL2", 0], [16, "NEW DC - GD. Komputer", "24 Core", "Gd Komputer", 370], [17, "NEW DC - GD.KOMUNIKASI", "24 Core", "Gd Komunikasi", 130], [18, "FO 8 CORE OTB INSPEKSI Baru - GATE 2", "8 Core", "Inspeksi", 350], [19, "FO 8 CORE LAB - CCTV SCRAP 1", "8 Core", "Scrap1", 0], [20, "FO 8 CORE UCR - CCTV SCRAP 2", "8 Core", "Scrap2", 0], [21, "FO 8 CORE GD TRC - MA3.INSTRUMENT", "8 Core", "TRC", 0], [22, "FO 8 CORE MA3 INSTRUMENT - GUDANG 7", "8 Core", "Gudang7", 0], [23, "FO 8 CORE BENGKEL LAS - GUDANG 8", "8 Core", "Gudang8", 0], [24, "Campo Fraksinasi - Dining Room", "8 Core", "Fraksinasi", 0], [25, "MA1 - HSE Facility", "8 Core", "HSE", 0], [26, "Seaside - pos separator 200- New campo OM", "8 Core", "Saparator", 0], [27, "CCTV Parkiran NEW", "8 Core", "Parkiran New", 0], [28, "Pos gate warehouse - distri warehouse 100", "24 Core", "Pos Warehouse", 50]];
+
     function renderFoView() {
       const m1 = DATA.boq.find(r => r[0] === 'M1') || ['M1', 'Barang', 'Kabel FO SM 8 Core', 'mtr', 4850, 0, 4850, 0];
       const m2 = DATA.boq.find(r => r[0] === 'M2') || ['M2', 'Barang', 'Kabel FO SM 24 Core', 'mtr', 4500, 0, 4500, 0];
@@ -914,6 +956,59 @@
           }
         });
       } catch (e) { console.warn(e); }
+
+      renderFoLocationsTable();
+    }
+
+    function renderFoLocationsTable() {
+      const tb = document.getElementById('tblFoLocations');
+      const statsEl = document.getElementById('foLocStatsText');
+      if (!tb) return;
+
+      const q = (STATE.foSearch || '').trim().toLowerCase();
+      const baseRows = FO_LOCATIONS.filter(r => {
+        if (STATE.foCore !== 'ALL' && r[2] !== STATE.foCore) return false;
+        if (q && !(String(r[1]).toLowerCase().includes(q) || String(r[3]).toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const doneCount = baseRows.filter(r => (Number(r[4]) || 0) > 0).length;
+      const pendingCount = baseRows.length - doneCount;
+      const sumActual = baseRows.reduce((a, r) => a + (Number(r[4]) || 0), 0);
+      if (statsEl) {
+        statsEl.textContent = `Sudah Progres: ${doneCount} | Belum Progres: ${pendingCount} | Total Actual: ${fmt(sumActual)} m`;
+      }
+
+      const rows = baseRows.filter(r => {
+        const isDone = (Number(r[4]) || 0) > 0;
+        if (STATE.foStatus === 'DONE') return isDone;
+        if (STATE.foStatus === 'PENDING') return !isDone;
+        return true;
+      });
+
+      if (rows.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada lokasi FO sesuai filter.</td></tr>';
+        return;
+      }
+
+      tb.innerHTML = rows.map(r => {
+        const actual = Number(r[4]) || 0;
+        const isDone = actual > 0;
+        const rowBg = isDone ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'hover:bg-slate-50';
+        const badge = isDone
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Sudah Progres</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Belum Progres</span>';
+        return `
+          <tr class="${rowBg}">
+            <td class="py-2 px-2.5 font-semibold text-slate-600">${r[0]}</td>
+            <td class="py-2 px-2 font-medium text-slate-800">${r[1]}</td>
+            <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${r[2]}</td>
+            <td class="py-2 px-2 font-semibold text-slate-900 whitespace-nowrap">${r[3]}</td>
+            <td class="py-2 px-2 text-right font-bold ${isDone ? 'text-emerald-700' : 'text-slate-400'}">${fmt(actual)}</td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap">${badge}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function switchTab(name) {
@@ -1092,6 +1187,23 @@
         syncLiveData(true);
       });
       document.getElementById('btnRefresh').addEventListener('click', () => syncLiveData(true));
+
+      document.querySelectorAll('.fo-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          STATE.foStatus = btn.getAttribute('data-fo-status') || 'ALL';
+          document.querySelectorAll('.fo-filter-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'fo-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0b3d7a] text-white'
+              : 'fo-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+          });
+          renderFoLocationsTable();
+        });
+      });
+      const foCoreEl = document.getElementById('foCoreFilter');
+      if (foCoreEl) foCoreEl.addEventListener('change', e => { STATE.foCore = e.target.value; renderFoLocationsTable(); });
+      const foSearchEl = document.getElementById('foLocSearch');
+      if (foSearchEl) foSearchEl.addEventListener('input', e => { STATE.foSearch = e.target.value; renderFoLocationsTable(); });
 
       // Render awal
       renderOverview();
