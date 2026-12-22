@@ -76,6 +76,7 @@
         <button type="button" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-tab="overview">Ringkasan Harian</button>
         <button type="button" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm text-blue-100 hover:bg-white/10 whitespace-nowrap" data-tab="filter">Filter Item & Lokasi</button>
         <button type="button" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm text-blue-100 hover:bg-white/10 whitespace-nowrap" data-tab="boq">Progres BoQ (<span id="boqTabCount">78</span> Item)</button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm text-blue-100 hover:bg-white/10 whitespace-nowrap" data-tab="fo">Progress FO (M1 + M2)</button>
       </nav>
     </div>
   </header>
@@ -126,6 +127,31 @@
           <div class="relative h-56 sm:h-60">
             <canvas id="chartBoqStatus"></canvas>
           </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">Aktivitas Terbaru (Input Terakhir)</h2>
+            <p class="text-xs text-slate-500" id="recentLogsSubtitle">Menampilkan log baris terbaru dari feed Live / cadangan</p>
+          </div>
+          <span id="recentLogsCount" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-[#0b3d7a] border border-blue-200">0 baris</span>
+        </div>
+        <div class="overflow-x-auto scroll-touch">
+          <table class="w-full text-left text-xs sm:text-sm min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2 pr-2">Tanggal</th>
+                <th class="py-2 px-2">Kode</th>
+                <th class="py-2 px-2">Lokasi / Gedung</th>
+                <th class="py-2 px-2">Uraian / Keterangan</th>
+                <th class="py-2 px-2 text-right">QTY</th>
+                <th class="py-2 pl-2">Satuan</th>
+              </tr>
+            </thead>
+            <tbody id="tblRecentLogs" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
 
@@ -296,6 +322,70 @@
       </div>
     </section>
 
+    <!-- TAB 4: PROGRESS FO (M1 + M2) -->
+    <section id="tab-fo" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">Progress FO — Gabungan M1 + M2</h2>
+            <p class="text-xs text-slate-500">Dihitung otomatis dari data live BoQ (M1: Kabel FO 8 Core & M2: Kabel FO 24 Core)</p>
+          </div>
+          <span id="foLiveBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">35,8%</span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-emerald-50/70 p-3 border border-emerald-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Progress FO</p>
+            <p class="text-2xl font-extrabold text-emerald-600 mt-0.5" id="foKpiPct">0,0%</p>
+            <p class="text-[10px] text-slate-500">M1 + M2</p>
+          </div>
+          <div class="rounded-xl bg-blue-50/70 p-3 border border-blue-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Actual FO Terpakai</p>
+            <p class="text-2xl font-extrabold text-[#0b3d7a] mt-0.5" id="foKpiUsed">0</p>
+            <p class="text-[10px] text-slate-500">meter</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Target QTY (M1 + M2)</p>
+            <p class="text-2xl font-extrabold text-slate-800 mt-0.5" id="foKpiTarget">0</p>
+            <p class="text-[10px] text-slate-500">meter</p>
+          </div>
+          <div class="rounded-xl bg-amber-50/70 p-3 border border-amber-100">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Sisa Kabel FO</p>
+            <p class="text-2xl font-extrabold text-amber-700 mt-0.5" id="foKpiSisa">0</p>
+            <p class="text-[10px] text-slate-500">meter</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+          <h3 class="text-sm font-bold text-slate-800 mb-2">Rincian M1 vs M2 vs Total</h3>
+          <div class="overflow-x-auto scroll-touch">
+            <table class="w-full text-left text-xs sm:text-sm min-w-[460px]">
+              <thead>
+                <tr class="bg-[#0b3d7a] text-white text-[11px] uppercase">
+                  <th class="py-2 px-2.5 rounded-tl-lg">Kode</th>
+                  <th class="py-2 px-2">Uraian Material</th>
+                  <th class="py-2 px-2 text-right">Target (m)</th>
+                  <th class="py-2 px-2 text-right">Terpakai (m)</th>
+                  <th class="py-2 px-2 text-right">Sisa (m)</th>
+                  <th class="py-2 px-2.5 text-right rounded-tr-lg">Progress</th>
+                </tr>
+              </thead>
+              <tbody id="tblFoSummary" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+          <h3 class="text-sm font-bold text-slate-800 mb-2">Grafik Target vs Terpakai (M1 & M2)</h3>
+          <div class="relative h-60">
+            <canvas id="chartFoCompare"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- CUSTOM BOTTOM-SHEET PICKER MODAL (Android WebView Friendly) -->
@@ -457,6 +547,55 @@
 
     function renderOverview() {
       renderKpis();
+
+      // Aktivitas Terbaru (recentLogs dari API live, fallback turunan dari DATA.grp)
+      const recentTb = document.getElementById('tblRecentLogs');
+      const recentCountEl = document.getElementById('recentLogsCount');
+      const recentSubEl = document.getElementById('recentLogsSubtitle');
+      let logs = Array.isArray(DATA.recentLogs) && DATA.recentLogs.length > 0
+        ? DATA.recentLogs.slice(0, 25)
+        : DATA.grp
+            .slice()
+            .sort((a, b) => String(b[7] || '').localeCompare(String(a[7] || '')) || (Number(b[4]) || 0) - (Number(a[4]) || 0))
+            .slice(0, 15)
+            .map(r => ({
+              tanggal: r[7],
+              kode: r[0],
+              lokasi: r[3],
+              uraian: r[2],
+              qty: r[4],
+              satuan: r[5],
+              _derived: true
+            }));
+
+      if (recentCountEl) recentCountEl.textContent = logs.length + ' baris';
+      if (recentSubEl) {
+        recentSubEl.textContent = (logs[0] && logs[0]._derived)
+          ? 'Mode turunan dari rekap lokasi (tambahkan recentLogs di Apps Script untuk log baris mentah)'
+          : 'Log baris terbaru langsung dari Google Sheets (auto-sync tiap 60 detik)';
+      }
+      if (recentTb) {
+        recentTb.innerHTML = logs.length === 0
+          ? '<tr><td colspan="6" class="py-5 text-center text-slate-400">Belum ada log terbaru.</td></tr>'
+          : logs.map(l => {
+              const tgl = Array.isArray(l) ? l[0] : (l.tanggal || l.date || '');
+              const kode = Array.isArray(l) ? l[1] : (l.kode || l.code || '-');
+              const loc = Array.isArray(l) ? l[2] : (l.lokasi || l.location || '-');
+              const ket = Array.isArray(l) ? l[3] : (l.uraian || l.keterangan || l.notes || '-');
+              const qty = Array.isArray(l) ? l[4] : (l.qty ?? 0);
+              const sat = Array.isArray(l) ? l[5] : (l.satuan || l.unit || '');
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2 pr-2 text-slate-600 whitespace-nowrap text-xs">${fmtDate(tgl)}</td>
+                  <td class="py-2 px-2 font-bold text-[#0b3d7a] whitespace-nowrap">${kode}</td>
+                  <td class="py-2 px-2 font-medium text-slate-800 whitespace-nowrap">${loc}</td>
+                  <td class="py-2 px-2 text-slate-700 max-w-[260px]">${ket}</td>
+                  <td class="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmt(qty)}</td>
+                  <td class="py-2 pl-2 text-slate-500 whitespace-nowrap">${sat}</td>
+                </tr>
+              `;
+            }).join('');
+      }
 
       // Top 12 lokasi table
       const tb = document.getElementById('tblTopLoc');
@@ -709,9 +848,77 @@
       activePicker = null;
     }
 
+    function renderFoView() {
+      const m1 = DATA.boq.find(r => r[0] === 'M1') || ['M1', 'Barang', 'Kabel FO SM 8 Core', 'mtr', 4850, 0, 4850, 0];
+      const m2 = DATA.boq.find(r => r[0] === 'M2') || ['M2', 'Barang', 'Kabel FO SM 24 Core', 'mtr', 4500, 0, 4500, 0];
+
+      const rows = [
+        { kode: 'M1', uraian: 'Kabel FO SM 8 Core', target: Number(m1[4]) || 0, used: Number(m1[5]) || 0 },
+        { kode: 'M2', uraian: 'Kabel FO SM 24 Core', target: Number(m2[4]) || 0, used: Number(m2[5]) || 0 }
+      ];
+      rows.forEach(r => {
+        r.sisa = r.target - r.used;
+        r.pct = r.target > 0 ? (r.used / r.target) * 100 : 0;
+      });
+
+      const totTarget = rows[0].target + rows[1].target;
+      const totUsed = rows[0].used + rows[1].used;
+      const totSisa = totTarget - totUsed;
+      const totPct = totTarget > 0 ? (totUsed / totTarget) * 100 : 0;
+
+      document.getElementById('foKpiPct').textContent = fmtPct(totPct);
+      document.getElementById('foLiveBadge').textContent = fmtPct(totPct);
+      document.getElementById('foKpiUsed').textContent = fmt(totUsed);
+      document.getElementById('foKpiTarget').textContent = fmt(totTarget);
+      document.getElementById('foKpiSisa').textContent = fmt(totSisa);
+
+      const tb = document.getElementById('tblFoSummary');
+      tb.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-2.5 font-bold text-[#0b3d7a] whitespace-nowrap">${r.kode}</td>
+          <td class="py-2.5 px-2 text-slate-800">${r.uraian}</td>
+          <td class="py-2.5 px-2 text-right text-slate-700">${fmt(r.target)}</td>
+          <td class="py-2.5 px-2 text-right font-bold text-slate-900">${fmt(r.used)}</td>
+          <td class="py-2.5 px-2 text-right text-slate-600">${fmt(r.sisa)}</td>
+          <td class="py-2.5 px-2.5 text-right font-bold text-emerald-600">${fmtPct(r.pct)}</td>
+        </tr>
+      `).join('') + `
+        <tr class="bg-slate-100 font-bold">
+          <td class="py-2.5 px-2.5 text-[#0b3d7a] whitespace-nowrap">TOTAL</td>
+          <td class="py-2.5 px-2 text-slate-900">Gabungan M1 + M2</td>
+          <td class="py-2.5 px-2 text-right text-slate-900">${fmt(totTarget)}</td>
+          <td class="py-2.5 px-2 text-right text-[#0b3d7a]">${fmt(totUsed)}</td>
+          <td class="py-2.5 px-2 text-right text-slate-900">${fmt(totSisa)}</td>
+          <td class="py-2.5 px-2.5 text-right text-emerald-700">${fmtPct(totPct)}</td>
+        </tr>
+      `;
+
+      if (typeof Chart === 'undefined') return;
+      try {
+        destroyChart('foCompare');
+        const ctx = document.getElementById('chartFoCompare').getContext('2d');
+        STATE.charts.foCompare = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['M1 (8 Core)', 'M2 (24 Core)', 'Total (M1+M2)'],
+            datasets: [
+              { label: 'Target QTY (m)', data: [rows[0].target, rows[1].target, totTarget], backgroundColor: '#cbd5e1', borderRadius: 4 },
+              { label: 'Terpakai (m)', data: [rows[0].used, rows[1].used, totUsed], backgroundColor: '#0b3d7a', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } },
+            plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      } catch (e) { console.warn(e); }
+    }
+
     function switchTab(name) {
       STATE.tab = name;
-      ['overview', 'filter', 'boq'].forEach(t => {
+      ['overview', 'filter', 'boq', 'fo'].forEach(t => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.classList.toggle('hidden', t !== name);
       });
@@ -723,6 +930,7 @@
       if (name === 'overview') renderOverview();
       else if (name === 'filter') renderFilterView();
       else if (name === 'boq') renderBoqView();
+      else if (name === 'fo') renderFoView();
     }
 
     function exportCsv() {
@@ -755,12 +963,14 @@
             topLoc: live.topLoc || [],
             grp: live.grp || [],
             boq: live.boq || [],
+            recentLogs: live.recentLogs || live.recent_logs || [],
             totals: live.totals || null
           };
           setConnBadge(true, 'Mode Live');
           renderOverview();
           renderFilterView();
           renderBoqView();
+          renderFoView();
           if (manual) showToast('Data live berhasil diperbarui');
         } else {
           throw new Error('Format JSON tidak sesuai');
@@ -887,6 +1097,7 @@
       renderOverview();
       renderFilterView();
       renderBoqView();
+      renderFoView();
       setupAutoRefresh();
       if (STATE.liveUrl) syncLiveData(false);
     });
